@@ -1,0 +1,106 @@
+use crate::WhileMachine::WhileBlock::*;
+
+#[test]
+//如果测试通过，该函数
+//- cargo test -- --nocapture ；会提示“HelloWorld,From ?”，存在3个提示
+//- cargo test ；passed数字+1
+fn Test_RunWhileMachine() {
+    let mut WhileMachine = WhileMachine::InitWhileMachine();
+
+    let SenderHandle_X = WhileMachine.GetWhileMachineSender();
+    let SenderHandle_Y = WhileMachine.GetWhileMachineSender();
+    let SenderHandle_Z = WhileMachine.GetWhileMachineSender();
+    let Closure_X = move || {
+        println!("HelloWorld,From X");
+
+        SenderHandle_X.Send_AllDone();
+    };
+    
+    let Closure_Y = move || {
+        println!("HelloWorld,From Y");
+
+        SenderHandle_Y.Send_AllDone();
+    };
+
+    let Closure_Z = move || {
+        println!("HelloWorld,From Z");
+
+        SenderHandle_Z.Send_AllDone();
+    };
+
+    WhileMachine.AddSingleWhileNode(true, "Closure_X".to_string(), Closure_X);
+    WhileMachine.AddSingleWhileNode(true, "Closure_Y".to_string(), Closure_Y);
+    WhileMachine.AddSingleWhileNode(true, "Closure_Z".to_string(), Closure_Z);
+
+    
+    WhileMachine.RunWhileMachine(); 
+}
+
+#[test]
+//如果测试通过，该函数
+//- cargo test -- --nocapture ；会提示“HelloWorld,From ?”
+//  在此之后，对于
+//  - X，进行一次while循环并在循环一次之后提示“Report”。在闭包内封闭
+//  - Y，进行一次变量分歧，最初分歧不可能实现；但在每一次RunWhileMachine时逐渐满足AllDone条件
+//  - Z，无改动
+//- cargo test ；passed数字+1
+fn Test_RunWhileMachine_Complex() {
+    let mut WhileMachine = WhileMachine::InitWhileMachine();
+
+    let SenderHandle_X = WhileMachine.GetWhileMachineSender();
+    let SenderHandle_Y = WhileMachine.GetWhileMachineSender();
+    let SenderHandle_Z = WhileMachine.GetWhileMachineSender();
+    let Closure_X = move || {
+        let mut VarX:i32 = 0;
+        println!("HelloWorld,From X");
+
+        //加入一个while循环
+        while VarX <= 10 {
+            println!("X's Report: VarX = {}", VarX);
+            VarX += 1;
+        }
+        
+        SenderHandle_X.Send_AllDone();
+    };
+    
+    //闭包内变量会随着调用而结束自己的生命周期
+    //如果你需要持久化保存，你可能需要在用户域内提供对应内存
+    //这是一个缺陷
+    let mut VarY:i32 = 0;
+
+    let Closure_Y = move || {
+
+        //VarY不能在闭包内保持内存状态
+        //后果：会导致WhileMachine在Run时，闭包内VarY在每次Run的循环中被反复初始化
+        //解决：令VarY处于比WhileMachine生命周期更长的函数域，即用户域
+        //  - 函数域生命周期：用户域（main）>WhileMachine域（内部方法）>闭包域（内部方法的闭包调用）
+        //  - 缺陷：变量不能隔离在Closure内，很可能导致用户域的变量名混乱，不适宜大规模代码投入
+        //    或者说，闭包内变量声明在WhileMachine设计意图中属于冗余部分，所以我们不认为它要被解决
+
+        //let mut VarY:i32 = 0;
+
+        println!("HelloWorld,From Y");
+
+        if VarY < 10 {
+            println!("Y's Report: VarY != 10(Now:{}), NodeY Not Done Here", VarY);
+            VarY += 1;
+        } else {
+            println!("Y's Report: VarY = 10(Now:{}), Well Done", VarY);
+            SenderHandle_Y.Send_AllDone();
+        }
+        
+    };
+
+    let Closure_Z = move || {
+        println!("HelloWorld,From Z");
+
+        SenderHandle_Z.Send_AllDone();
+    };
+
+    WhileMachine.AddSingleWhileNode(true, "Closure_X".to_string(), Closure_X);
+    WhileMachine.AddSingleWhileNode(true, "Closure_Y".to_string(), Closure_Y);
+    WhileMachine.AddSingleWhileNode(true, "Closure_Z".to_string(), Closure_Z);
+
+
+    WhileMachine.RunWhileMachine(); 
+}
