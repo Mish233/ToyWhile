@@ -8,17 +8,22 @@ pub struct WhileMachine
 {
     MachineTrigger: bool,
     WhileTable: Vec<WhileNode>,
+    //WhileTable: WhileTable,
     WhileMachineChannel: WhileMachineChannel,
 }
 
+pub struct WhileTable 
+{
+    InnerVecTable: Vec<WhileNode>,
+}
 ///WhileMachine的While块抽象，用户闭包的最小存储单位
-struct WhileNode
+pub struct WhileNode
 {
     Trigger: bool,
     NodeClosures: WhileFunction,
 }
 
-struct WhileFunction
+pub struct WhileFunction
 {
     FunctionName: String,
     ClosuresStatus: WhileStatus,
@@ -49,16 +54,6 @@ pub struct WhileMachineSender<ChannelSignal> {
 pub struct ChannelSignal {
     WhileNodeSignal: WhileStatus,
     WhileMachineSignal: MachineStatus,
-}
-
-struct MachineConfig {
-    //WhileNode内部长时间无法反馈信号导致死锁的容忍次数
-    DeadLockNum: i32,
-}
-
-struct MachineRuntime {
-    CurrentNode: usize,
-    Eval: usize,
 }
 
 #[derive(Clone)]
@@ -233,6 +228,53 @@ impl WhileMachine {
     }
 
 }
+impl WhileTable {
+    fn InitWhileTable() -> WhileTable{
+        WhileTable {
+            InnerVecTable:vec![],
+        }
+    }
+
+    pub fn AddSingleWhileNode<F>(&mut self, Trigger: bool, FunctionName: String, mut NodeClosures: F)
+    where
+        F: FnMut() + 'static,
+    {
+        //在用户闭包之前，克隆一份WhileMachine域内的Sender，使得用户能够跨域传递Signal
+        //- 调用.clone方法获取同样向WhileMachine域的Receiver传递信息的Sender
+        //- 封装Wraped闭包，通过move关键字改变CloneSender所有权，使其可被用户闭包使用
+
+        // let CloneSender = self.WhileMachineChannel.Sender.clone();
+        // let WrapedClosures = Box::new(move || {
+        //     // Type:WhileMachileSender
+        //     let Sender = CloneSender.borrow();
+
+        //     NodeClosures();
+
+        // });
+
+        let Node: WhileNode = WhileNode {
+            Trigger: true,
+            NodeClosures: WhileFunction {
+                FunctionName,
+                ClosuresStatus: WhileStatus::NodeUnFinish,
+                NodeClosures: Box::new(NodeClosures),
+            },
+        };
+
+        self.InnerVecTable.push(Node);
+
+    }
+
+    pub fn RemoveWhileNode(&mut self, Index: usize) 
+    {
+        if Index <= self.InnerVecTable.len() {
+            self.InnerVecTable.remove(Index);
+        } else {
+            self.InnerVecTable.remove(self.InnerVecTable.len());
+        }
+        
+    }
+}
 
 impl WhileNode {
     fn TurnOn(&mut self) {
@@ -288,5 +330,21 @@ impl WhileMachineSender<ChannelSignal> {
         };
 
         self.InnerSender.send(GlobalSignal);
+    }
+}
+
+pub trait WhileMachineUnit {
+    fn InitUnit() -> Self;
+}
+
+impl WhileMachineUnit for WhileMachine {
+    fn InitUnit() -> WhileMachine {
+        WhileMachine::InitWhileMachine()
+    }
+}
+
+impl WhileMachineUnit for WhileTable {
+    fn InitUnit() -> WhileTable {
+        WhileTable::InitWhileTable()
     }
 }
