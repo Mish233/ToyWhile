@@ -28,9 +28,9 @@ fn Test_RunWhileMachine() {
         SenderHandle_Z.Send_AllDone();
     };
 
-    WhileMachine.AddSingleWhileNode(true, "Closure_X".to_string(), Closure_X);
-    WhileMachine.AddSingleWhileNode(true, "Closure_Y".to_string(), Closure_Y);
-    WhileMachine.AddSingleWhileNode(true, "Closure_Z".to_string(), Closure_Z);
+    WhileMachine.WhileTable.AddSingleWhileNode(true, "Closure_X".to_string(), Closure_X);
+    WhileMachine.WhileTable.AddSingleWhileNode(true, "Closure_Y".to_string(), Closure_Y);
+    WhileMachine.WhileTable.AddSingleWhileNode(true, "Closure_Z".to_string(), Closure_Z);
 
     
     WhileMachine.RunWhileMachine(); 
@@ -97,9 +97,9 @@ fn Test_RunWhileMachine_Complex() {
         SenderHandle_Z.Send_AllDone();
     };
 
-    WhileMachine.AddSingleWhileNode(true, "Closure_X".to_string(), Closure_X);
-    WhileMachine.AddSingleWhileNode(true, "Closure_Y".to_string(), Closure_Y);
-    WhileMachine.AddSingleWhileNode(true, "Closure_Z".to_string(), Closure_Z);
+    WhileMachine.WhileTable.AddSingleWhileNode(true, "Closure_X".to_string(), Closure_X);
+    WhileMachine.WhileTable.AddSingleWhileNode(true, "Closure_Y".to_string(), Closure_Y);
+    WhileMachine.WhileTable.AddSingleWhileNode(true, "Closure_Z".to_string(), Closure_Z);
 
 
     WhileMachine.RunWhileMachine(); 

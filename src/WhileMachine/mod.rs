@@ -127,7 +127,7 @@
 //!         SenderHandle_X.Send_AllDone();
 //!     };
 //! 
-//!     WhileMachine.AddSingleWhileNode(true, "Closure_X".to_string(), Closure_X);
+//!     WhileMachine.WhileTable.AddSingleWhileNode(true, "Closure_X".to_string(), Closure_X);
 //! 
 //!     WhileMachine.RunWhileMachine(); 
 //! }

@@ -7,8 +7,8 @@ use std::rc::Rc;
 pub struct WhileMachine 
 {
     MachineTrigger: bool,
-    WhileTable: Vec<WhileNode>,
-    //WhileTable: WhileTable,
+    //WhileTable: Vec<WhileNode>,
+    pub WhileTable: WhileTable,
     WhileMachineChannel: WhileMachineChannel,
 }
 
@@ -91,7 +91,7 @@ impl WhileMachine {
 
         WhileMachine {
             MachineTrigger: true,
-            WhileTable: vec![],
+            WhileTable: WhileTable::InitUnit(),
             WhileMachineChannel: WhileMachineChannel {
                 Sender: Rc::new(RefCell::new(WhileMachineSender)),
                 Receiver: Rc::new(RefCell::new(Receiver)),
@@ -118,7 +118,7 @@ impl WhileMachine {
         while self.MachineTrigger == true {
             //WhimeMachine域
 
-            for CurrentNode in &mut self.WhileTable {
+            for CurrentNode in &mut self.WhileTable.InnerVecTable {
                 //线性展开WhileTable存储的闭包
 
                 while CurrentNode.Trigger == true {
@@ -179,50 +179,50 @@ impl WhileMachine {
 
     }
 
-    pub fn AddSingleWhileNode<F>(&mut self, Trigger: bool, FunctionName: String, mut NodeClosures: F)
-    where
-        F: FnMut() + 'static,
-    {
-        //在用户闭包之前，克隆一份WhileMachine域内的Sender，使得用户能够跨域传递Signal
-        //- 调用.clone方法获取同样向WhileMachine域的Receiver传递信息的Sender
-        //- 封装Wraped闭包，通过move关键字改变CloneSender所有权，使其可被用户闭包使用
+    // pub fn AddSingleWhileNode<F>(&mut self, Trigger: bool, FunctionName: String, mut NodeClosures: F)
+    // where
+    //     F: FnMut() + 'static,
+    // {
+    //     //在用户闭包之前，克隆一份WhileMachine域内的Sender，使得用户能够跨域传递Signal
+    //     //- 调用.clone方法获取同样向WhileMachine域的Receiver传递信息的Sender
+    //     //- 封装Wraped闭包，通过move关键字改变CloneSender所有权，使其可被用户闭包使用
 
-        // let CloneSender = self.WhileMachineChannel.Sender.clone();
-        // let WrapedClosures = Box::new(move || {
-        //     // Type:WhileMachileSender
-        //     let Sender = CloneSender.borrow();
+    //     // let CloneSender = self.WhileMachineChannel.Sender.clone();
+    //     // let WrapedClosures = Box::new(move || {
+    //     //     // Type:WhileMachileSender
+    //     //     let Sender = CloneSender.borrow();
 
-        //     NodeClosures();
+    //     //     NodeClosures();
 
-        // });
+    //     // });
 
-        let Node: WhileNode = WhileNode {
-            Trigger: true,
-            NodeClosures: WhileFunction {
-                FunctionName,
-                ClosuresStatus: WhileStatus::NodeUnFinish,
-                NodeClosures: Box::new(NodeClosures),
-            },
-        };
+    //     let Node: WhileNode = WhileNode {
+    //         Trigger: true,
+    //         NodeClosures: WhileFunction {
+    //             FunctionName,
+    //             ClosuresStatus: WhileStatus::NodeUnFinish,
+    //             NodeClosures: Box::new(NodeClosures),
+    //         },
+    //     };
 
-        self.WhileTable.push(Node);
+    //     self.WhileTable.push(Node);
 
-    }
+    // }
 
     // fn ReplaceWhileNodeVec(&mut self, WhileNodeVector: Vec<WhileNode>) 
     // {
 
     // }
 
-    pub fn RemoveWhileNode(&mut self, Index: usize) 
-    {
-        if Index <= self.WhileTable.len() {
-            self.WhileTable.remove(Index);
-        } else {
-            self.WhileTable.remove(self.WhileTable.len());
-        }
+    // pub fn RemoveWhileNode(&mut self, Index: usize) 
+    // {
+    //     if Index <= self.WhileTable.len() {
+    //         self.WhileTable.remove(Index);
+    //     } else {
+    //         self.WhileTable.remove(self.WhileTable.len());
+    //     }
         
-    }
+    // }
 
     pub fn GetWhileMachineSender(&mut self) -> WhileMachineSender<ChannelSignal>{
         let CloneSender = self.WhileMachineChannel.Sender.clone();
@@ -338,6 +338,19 @@ impl WhileMachineSender<ChannelSignal> {
         let GlobalSignal: ChannelSignal = ChannelSignal {
             WhileNodeSignal: WhileStatus::NodeUnFinish,
             WhileMachineSignal: MachineStatus::MachineUnFinish,
+        };
+
+        self.InnerSender.send(GlobalSignal);
+    }
+
+    ///向WhileMachine域发送信号
+    /// - Node: NotDone
+    /// - Machine: Done
+    fn Send_OnlyMachineDone(&self) 
+    {
+        let GlobalSignal: ChannelSignal = ChannelSignal {
+            WhileNodeSignal: WhileStatus::NodeUnFinish,
+            WhileMachineSignal: MachineStatus::MachineFinish,
         };
 
         self.InnerSender.send(GlobalSignal);
