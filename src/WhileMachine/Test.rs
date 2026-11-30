@@ -13,13 +13,13 @@ fn Test_RunWhileMachine() {
     let Closure_X = move || {
         println!("HelloWorld,From X");
 
-        SenderHandle_X.Send_AllDone();
+        SenderHandle_X.Send_NodeDone();
     };
     
     let Closure_Y = move || {
         println!("HelloWorld,From Y");
 
-        SenderHandle_Y.Send_AllDone();
+        SenderHandle_Y.Send_NodeDone();
     };
 
     let Closure_Z = move || {
@@ -60,7 +60,7 @@ fn Test_RunWhileMachine_Complex() {
             VarX += 1;
         }
         
-        SenderHandle_X.Send_AllDone();
+        SenderHandle_X.Send_NodeDone();
     };
     
     //闭包内变量会随着调用而结束自己的生命周期
@@ -86,7 +86,7 @@ fn Test_RunWhileMachine_Complex() {
             VarY += 1;
         } else {
             println!("Y's Report: VarY = 10(Now:{}), Well Done", VarY);
-            SenderHandle_Y.Send_AllDone();
+            SenderHandle_Y.Send_NodeDone();
         }
         
     };

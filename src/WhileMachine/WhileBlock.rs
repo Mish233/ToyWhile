@@ -113,6 +113,7 @@ impl WhileMachine {
     {
         //let MachineTrigger:bool = true;
         //let (Sender, Receiver) = mpsc::channel::<WhileStatus>();
+        let mut GlobalSignal = Err(std::sync::mpsc::TryRecvError::Empty);
 
         while self.MachineTrigger == true {
             //WhimeMachine域
@@ -125,12 +126,20 @@ impl WhileMachine {
 
                     (CurrentNode.NodeClosures.NodeClosures)();
 
-                    let NodeStatus = self
+                    GlobalSignal = self
                         .WhileMachineChannel
                         .Receiver
                         .borrow()
-                        .try_recv()
-                        .map(|GlobalSignal| GlobalSignal.WhileNodeSignal);
+                        .try_recv();
+
+                    let NodeStatus = GlobalSignal.clone().map(|GlobalSignal| GlobalSignal.WhileNodeSignal);
+
+                    // let NodeStatus = self
+                    //     .WhileMachineChannel
+                    //     .Receiver
+                    //     .borrow()
+                    //     .try_recv()
+                    //     .map(|GlobalSignal| GlobalSignal.WhileNodeSignal);
                     
                     match NodeStatus {
                         Ok(WhileStatus::NodeUnFinish) | Err(_) => {
@@ -145,19 +154,21 @@ impl WhileMachine {
 
                 };//WhileNode_X生命结束
 
-                let WhileMachineStatus = self
-                    .WhileMachineChannel
-                    .Receiver
-                    .borrow()
-                    .try_recv()
-                    .map(|GlobalSignal| GlobalSignal.WhileMachineSignal);
+                let WhileMachineStatus = GlobalSignal.clone().map(|GlobalSignal| GlobalSignal.WhileMachineSignal);
+
+                // let WhileMachineStatus = self
+                //     .WhileMachineChannel
+                //     .Receiver
+                //     .borrow()
+                //     .try_recv()
+                //     .map(|GlobalSignal| GlobalSignal.WhileMachineSignal);
 
                 match WhileMachineStatus {
                     Ok(MachineStatus::MachineUnFinish) | Err(_) => {
-                        self.MachineTrigger = false;
+                        self.MachineTrigger = true;
                     }
                     Ok(MachineStatus::MachineFinish) => {
-                        self.MachineTrigger = true;
+                        self.MachineTrigger = false;
                         break;
                     }
                 };
