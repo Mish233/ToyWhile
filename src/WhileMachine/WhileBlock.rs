@@ -112,8 +112,9 @@ impl WhileMachine {
         while self.MachineTrigger == true {
             //WhimeMachine域
 
+            //线性展开WhileTable存储的闭包
             for CurrentNode in &mut self.WhileTable.InnerVecTable {
-                //线性展开WhileTable存储的闭包
+                let mut BoolPool: Vec<bool> = vec![];
 
                 while CurrentNode.Trigger == true {
                     //WhileNode域
@@ -145,10 +146,29 @@ impl WhileMachine {
 
                 match WhileMachineStatus {
                     Ok(MachineStatus::MachineUnFinish) | Err(_) => {
-                        self.MachineTrigger = true;
+                        self.MachineTrigger = false;
+
+                        //保存线性循环内直到当前Node的Trigger状态，以保证
+                        //- 当Machine所有节点为false时，正常退出Machine
+                        //- 当Machine所有节点为false且用户没有发送MachineFinish信息
+                        //  防止WhileMachine会因为“不再存活Node”而死锁
+                        //关于BoolPool
+                        //- 如果有任何线性顺序的Node中途发送了MachineFinish信息
+                        //  此时Machine将直接退出，不会在BoolPool存储毫无必要的Bool状态
+                        //- BoolPool生命周期持续至For线性循环结束而被初始化（自动清空）
+                        //  不会保存失效的（来自上一轮的）无必要Bool状态
+                        BoolPool.push(CurrentNode.Trigger);
+                        for CurrentNodeBool in BoolPool {
+                            if CurrentNodeBool == true {
+                                self.MachineTrigger = true;
+                            }
+                        }
                     }
                     Ok(MachineStatus::MachineFinish) => {
                         self.MachineTrigger = false;
+
+                        //如果某个Node中需要中途关闭WhileMachine
+                        //通过break保证退出for循环
                         break;
                     }
                 };
@@ -182,7 +202,11 @@ impl WhileTable {
         }
     }
 
-    pub fn AddSingleWhileNode<F>(&mut self, Trigger: bool, FunctionName: String, mut NodeClosures: F)
+    pub fn AddSingleWhileNode<F>(&mut self, 
+        Trigger: bool, 
+        FunctionName: String, 
+        mut NodeClosures: F
+    )
     where
         F: FnMut() + 'static,
     {
@@ -211,6 +235,10 @@ impl WhileTable {
 }
 
 impl WhileNode {
+    fn CheckTrigger(&self) -> bool {
+        self.Trigger.clone()
+    }
+
     fn TurnOn(&mut self) {
         self.Trigger = true;
     }
