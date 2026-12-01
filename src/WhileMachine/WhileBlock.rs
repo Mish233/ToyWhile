@@ -6,9 +6,9 @@ use std::rc::Rc;
 ///WhileMachine的总概念抽象
 pub struct WhileMachine 
 {
-    MachineTrigger: bool,
-    //WhileTable: Vec<WhileNode>,
     pub WhileTable: WhileTable,
+
+    MachineTrigger: bool, 
     WhileMachineChannel: WhileMachineChannel,
 }
 
@@ -16,6 +16,7 @@ pub struct WhileTable
 {
     InnerVecTable: Vec<WhileNode>,
 }
+
 ///WhileMachine的While块抽象，用户闭包的最小存储单位
 pub struct WhileNode
 {
@@ -26,8 +27,9 @@ pub struct WhileNode
 pub struct WhileFunction
 {
     FunctionName: String,
-    ClosuresStatus: WhileStatus,
+    
     NodeClosures: Box<dyn FnMut()>,
+    ClosuresStatus: WhileStatus,
 }
 
 ///Machine中对Closure域和Machine域进行信号传递的Channel  
@@ -43,7 +45,6 @@ struct WhileMachineChannel {
 ///对WhileMachineChannel内的Sender的封装  
 #[derive(Clone)]
 pub struct WhileMachineSender<ChannelSignal> {
-    //TODO：封装自身内部的ChannelSignal
     InnerSender: Sender<ChannelSignal>,
 }
 
@@ -80,11 +81,6 @@ impl WhileMachine {
     {
         let (Sender, Receiver) = mpsc::channel::<ChannelSignal>();
 
-        // let GlobalSignal: ChannelSignal = ChannelSignal {
-        //     WhileNodeSignal: WhileStatus::NodeUnFinish,
-        //     WhileMachineSignal: MachineStatus::MachineUnFinish,
-        // };
-
         let WhileMachineSender: WhileMachineSender<ChannelSignal> = WhileMachineSender::<ChannelSignal> {
             InnerSender: Sender,
         };
@@ -111,8 +107,6 @@ impl WhileMachine {
     ///   - Node域“无法结束”，当NodeTrigger循环次数超过DeadLockNum触发  
     pub fn RunWhileMachine(&mut self) 
     {
-        //let MachineTrigger:bool = true;
-        //let (Sender, Receiver) = mpsc::channel::<WhileStatus>();
         let mut GlobalSignal = Err(std::sync::mpsc::TryRecvError::Empty);
 
         while self.MachineTrigger == true {
@@ -133,13 +127,6 @@ impl WhileMachine {
                         .try_recv();
 
                     let NodeStatus = GlobalSignal.clone().map(|GlobalSignal| GlobalSignal.WhileNodeSignal);
-
-                    // let NodeStatus = self
-                    //     .WhileMachineChannel
-                    //     .Receiver
-                    //     .borrow()
-                    //     .try_recv()
-                    //     .map(|GlobalSignal| GlobalSignal.WhileNodeSignal);
                     
                     match NodeStatus {
                         Ok(WhileStatus::NodeUnFinish) | Err(_) => {
@@ -155,13 +142,6 @@ impl WhileMachine {
                 };//WhileNode_X生命结束
 
                 let WhileMachineStatus = GlobalSignal.clone().map(|GlobalSignal| GlobalSignal.WhileMachineSignal);
-
-                // let WhileMachineStatus = self
-                //     .WhileMachineChannel
-                //     .Receiver
-                //     .borrow()
-                //     .try_recv()
-                //     .map(|GlobalSignal| GlobalSignal.WhileMachineSignal);
 
                 match WhileMachineStatus {
                     Ok(MachineStatus::MachineUnFinish) | Err(_) => {
@@ -179,51 +159,6 @@ impl WhileMachine {
 
     }
 
-    // pub fn AddSingleWhileNode<F>(&mut self, Trigger: bool, FunctionName: String, mut NodeClosures: F)
-    // where
-    //     F: FnMut() + 'static,
-    // {
-    //     //在用户闭包之前，克隆一份WhileMachine域内的Sender，使得用户能够跨域传递Signal
-    //     //- 调用.clone方法获取同样向WhileMachine域的Receiver传递信息的Sender
-    //     //- 封装Wraped闭包，通过move关键字改变CloneSender所有权，使其可被用户闭包使用
-
-    //     // let CloneSender = self.WhileMachineChannel.Sender.clone();
-    //     // let WrapedClosures = Box::new(move || {
-    //     //     // Type:WhileMachileSender
-    //     //     let Sender = CloneSender.borrow();
-
-    //     //     NodeClosures();
-
-    //     // });
-
-    //     let Node: WhileNode = WhileNode {
-    //         Trigger: true,
-    //         NodeClosures: WhileFunction {
-    //             FunctionName,
-    //             ClosuresStatus: WhileStatus::NodeUnFinish,
-    //             NodeClosures: Box::new(NodeClosures),
-    //         },
-    //     };
-
-    //     self.WhileTable.push(Node);
-
-    // }
-
-    // fn ReplaceWhileNodeVec(&mut self, WhileNodeVector: Vec<WhileNode>) 
-    // {
-
-    // }
-
-    // pub fn RemoveWhileNode(&mut self, Index: usize) 
-    // {
-    //     if Index <= self.WhileTable.len() {
-    //         self.WhileTable.remove(Index);
-    //     } else {
-    //         self.WhileTable.remove(self.WhileTable.len());
-    //     }
-        
-    // }
-
     pub fn GetWhileMachineSender(&mut self) -> WhileMachineSender<ChannelSignal>{
         let CloneSender = self.WhileMachineChannel.Sender.clone();
 
@@ -239,6 +174,7 @@ impl WhileMachine {
     }
 
 }
+
 impl WhileTable {
     fn InitWhileTable() -> WhileTable{
         WhileTable {
@@ -250,19 +186,6 @@ impl WhileTable {
     where
         F: FnMut() + 'static,
     {
-        //在用户闭包之前，克隆一份WhileMachine域内的Sender，使得用户能够跨域传递Signal
-        //- 调用.clone方法获取同样向WhileMachine域的Receiver传递信息的Sender
-        //- 封装Wraped闭包，通过move关键字改变CloneSender所有权，使其可被用户闭包使用
-
-        // let CloneSender = self.WhileMachineChannel.Sender.clone();
-        // let WrapedClosures = Box::new(move || {
-        //     // Type:WhileMachileSender
-        //     let Sender = CloneSender.borrow();
-
-        //     NodeClosures();
-
-        // });
-
         let Node: WhileNode = WhileNode {
             Trigger: true,
             NodeClosures: WhileFunction {
