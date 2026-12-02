@@ -7,6 +7,7 @@ use crate::WhileMachine::WhileBlock::*;
 fn Test_RunWhileMachine() {
     let mut WhileMachine = WhileMachine::InitWhileMachine();
 
+    //简单测试是否能够运行
     let SenderHandle_X = WhileMachine.GetWhileMachineSender();
     let SenderHandle_Y = WhileMachine.GetWhileMachineSender();
     let SenderHandle_Z = WhileMachine.GetWhileMachineSender();
@@ -50,6 +51,8 @@ fn Test_RunWhileMachine_Complex() {
     let SenderHandle_X = WhileMachine.GetWhileMachineSender();
     let SenderHandle_Y = WhileMachine.GetWhileMachineSender();
     let SenderHandle_Z = WhileMachine.GetWhileMachineSender();
+    
+    //内部逻辑复杂的使用
     let Closure_X = move || {
         let mut VarX:i32 = 0;
         println!("HelloWorld,From X");
@@ -68,6 +71,7 @@ fn Test_RunWhileMachine_Complex() {
     //这是一个缺陷
     let mut VarY:i32 = 0;
 
+    //涉及闭包域外逻辑的使用
     let Closure_Y = move || {
 
         //VarY不能在闭包内保持内存状态
