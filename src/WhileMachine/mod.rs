@@ -97,10 +97,10 @@
 //! 
 //!         match MachineStatus {
 //!             OK(UNFINISH) | Err(_) => {
-//!                 MachineTrigger = false;
+//!                 MachineTrigger = true;
 //!             }
 //!             OK(FINISH) => {
-//!                 MachineTrigger = true;
+//!                 MachineTrigger = false;
 //!             }
 //!         };
 //! 
@@ -127,7 +127,20 @@
 //! 其中，此时相关的生命周期长度大小应当遵循如下大小关系：main函数域 > WhileMachine结构 > RunWhileMachine函数域  
 //! 
 //! 在此之前，如需更为详细的RunWhileMachine内部逻辑细节，请参考源码。在此我们仅提供简单的逻辑描述  
-//!   
+//! 我们定义一个MachineTrigger所控制的While有限自动机，当且仅当Receiver接收到MachineFinish，机器结束运行  
+//! 此外，我们假设了用户遗忘了MachineStatus（枚举，包括MachineFinish）的发送，但是所有的Node都已经结束生命（NodeTrigger置False）时的处理  
+//! 注意，这并不是一个推荐的结束方式——在WhileMachine的所有Node的Trigger置False时，MachineTrigger也会置False以退出机器  
+//! 另请留意：判断MachineFinish信号的match逻辑被写入了for线性循环以内，这一点我们会在后文提及  
+//! 
+//! 在Machine有限自动机以内，我们定义了一个for循环并以CurrentNode代表WhileTable以内的当前节点，遵守线性顺序  
+//! 在选中了CurrentNode时，我们则以此展开CurrentNode内的内存结构，部署Node的子有限自动机  
+//! 在上文中，我们提及了这个for循环内包括了MachineStatus的match判断，而不是for以外——这可能产生了不必要的计算  
+//! 此处的建议是有效的，前提是我们期待是WhileMachine无法中途退出。而在本文中，此处的期待为否——我们保留了Machine在NodeX的中途结束的可能  
+//! 其中，中途退出的逻辑指“当前Node逻辑结束，退出选择CurrentNode的for循环和Machine”，因此在中途退出信号的Node发出者以后，不再运行后续的Node  
+//! 
+//! 于是，在进入CurrentNode的有限自动机以内，它的行为仅有一个，即运行内部结构的闭包  
+//! 运行结束以后，检查Receiver内的Signal，并进行match判断以决定CurrentNode是否退出，选择下一个Node  
+//! 
 //! #### WhileNode
 //! 
 //! TODO
