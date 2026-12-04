@@ -24,7 +24,7 @@ pub struct WhileNode
     NodeClosures: WhileFunction,
 }
 
-pub struct WhileFunction
+struct WhileFunction
 {
     FunctionName: String,
     
@@ -235,6 +235,28 @@ impl WhileTable {
 }
 
 impl WhileNode {
+    pub fn InitWhileNode<F>(
+        Trigger: bool,
+        FunctionName: String,
+        mut NodeClosures: F
+    ) -> WhileNode
+    where
+        F: FnMut() + 'static, 
+    {
+        WhileNode {
+            Trigger,
+            NodeClosures: WhileFunction {
+                FunctionName,
+                ClosuresStatus:WhileStatus::NodeUnFinish,
+                NodeClosures: Box::new(NodeClosures),
+            }
+        }
+    }
+
+    pub fn RunClosures(&mut self) {
+        (self.NodeClosures.NodeClosures)()
+    }
+
     fn CheckTrigger(&self) -> bool {
         self.Trigger.clone()
     }
@@ -321,5 +343,20 @@ impl WhileMachineUnit for WhileMachine {
 impl WhileMachineUnit for WhileTable {
     fn InitUnit() -> WhileTable {
         WhileTable::InitWhileTable()
+    }
+}
+
+impl WhileMachineUnit for WhileNode {
+    fn InitUnit() -> WhileNode {
+        let FunctionName: String = "NodeName".to_string();
+        let Trigger:bool = true;
+        let NodeClosures = move || {
+            println!("HelloWorld!")
+        };
+
+        WhileNode::InitWhileNode(Trigger,
+            FunctionName,
+            NodeClosures,
+        )
     }
 }
