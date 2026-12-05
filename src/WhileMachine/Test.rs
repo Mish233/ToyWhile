@@ -1,4 +1,4 @@
-use crate::WhileMachine::WhileBlock::*;
+use crate::WhileMachine::Machine::*;
 
 #[test]
 //如果测试通过，该函数
