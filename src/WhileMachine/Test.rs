@@ -108,3 +108,33 @@ fn Test_RunWhileMachine_Complex() {
 
     WhileMachine.RunWhileMachine(); 
 }
+
+#[test]
+fn Test_RunWhileMachine_InnerClosureWhileMachine() {
+    let mut WhileMachine = WhileMachine::InitWhileMachine();
+
+    let SenderHandle = WhileMachine.GetWhileMachineSender();
+
+    let Closure = move || {
+        let mut NodeWhileMachine = WhileMachine::InitWhileMachine();
+
+        let NodeSenderHandle = NodeWhileMachine.GetWhileMachineSender();
+
+        let NodeClosure = move || {
+            println!("HelloWorld, From InnerClosure");
+
+            NodeSenderHandle.Send_AllDone();
+        };
+
+        NodeWhileMachine.WhileTable.AddSingleWhileNode(true, "Closure".to_string(), NodeClosure);
+
+        NodeWhileMachine.RunWhileMachine();
+
+        println!("HelloWorld, InnerClosure is Done");
+        SenderHandle.Send_AllDone();
+    };
+
+    WhileMachine.WhileTable.AddSingleWhileNode(true, "Closure".to_string(), Closure);
+
+    WhileMachine.RunWhileMachine();
+}

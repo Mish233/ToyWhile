@@ -151,7 +151,7 @@
 //! 
 //! ## Example
 //!```
-//! use ToyWhile::WhileMachine::WhileBlock::*;
+//! use ToyWhile::WhileMachine::Machine::*;
 //! 
 //! fn main() {
 //!     let mut VarY:i32 = 0;

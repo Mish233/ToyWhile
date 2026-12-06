@@ -110,7 +110,7 @@ impl WhileMachine {
         let mut GlobalSignal = Err(std::sync::mpsc::TryRecvError::Empty);
 
         while self.MachineTrigger == true {
-            //WhimeMachine域
+            //WhileMachine域
 
             //线性展开WhileTable存储的闭包
             for CurrentNode in &mut self.WhileTable.InnerVecTable {
@@ -196,7 +196,7 @@ impl WhileMachine {
 }
 
 impl WhileTable {
-    fn InitWhileTable() -> WhileTable{
+    fn InitWhileTable() -> WhileTable {
         WhileTable {
             InnerVecTable:vec![],
         }
@@ -223,6 +223,21 @@ impl WhileTable {
 
     }
 
+    pub fn InsertWhileNode(&mut self, 
+        Index: usize, 
+        WhileNode: WhileNode
+    ) {
+        if Index <= self.InnerVecTable.len() {
+            self.InnerVecTable.insert(Index, WhileNode)
+        } else {
+            self.InnerVecTable.insert(self.InnerVecTable.len(), WhileNode)
+        }
+    }
+
+    pub fn PushWhileNode(&mut self, WhileNode: WhileNode) {
+        self.InnerVecTable.push(WhileNode)
+    }
+
     pub fn RemoveWhileNode(&mut self, Index: usize) 
     {
         if Index <= self.InnerVecTable.len() {
@@ -231,6 +246,14 @@ impl WhileTable {
             self.InnerVecTable.remove(self.InnerVecTable.len());
         }
         
+    }
+
+    pub fn CleanWhileTable(&mut self) {
+        self.InnerVecTable.clear()
+    }
+
+    pub fn CheckWhileTable_EmptyStatus(&self) -> bool{
+        self.InnerVecTable.is_empty()
     }
 }
 
