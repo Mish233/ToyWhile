@@ -29,7 +29,10 @@ struct WhileFunction
     FunctionName: String,
     
     NodeClosures: Box<dyn FnMut()>,
-    ClosuresStatus: WhileStatus,
+
+    //临时移除：在实现内未被使用
+
+    //ClosuresStatus: WhileStatus,
 }
 
 ///Machine中对Closure域和Machine域进行信号传递的Channel  
@@ -111,10 +114,11 @@ impl WhileMachine {
 
         while self.MachineTrigger == true {
             //WhileMachine域
+            let mut BoolPool: Vec<bool> = vec![];
 
             //线性展开WhileTable存储的闭包
             for CurrentNode in &mut self.WhileTable.InnerVecTable {
-                let mut BoolPool: Vec<bool> = vec![];
+                //let mut BoolPool: Vec<bool> = vec![];
 
                 while CurrentNode.Trigger == true {
                     //WhileNode域
@@ -158,8 +162,8 @@ impl WhileMachine {
                         //- BoolPool生命周期持续至For线性循环结束而被初始化（自动清空）
                         //  不会保存失效的（来自上一轮的）无必要Bool状态
                         BoolPool.push(CurrentNode.Trigger);
-                        for CurrentNodeBool in BoolPool {
-                            if CurrentNodeBool == true {
+                        for CurrentNodeBool in &BoolPool {
+                            if *CurrentNodeBool == true {
                                 self.MachineTrigger = true;
                             }
                         }
@@ -214,7 +218,7 @@ impl WhileTable {
             Trigger: true,
             NodeClosures: WhileFunction {
                 FunctionName,
-                ClosuresStatus: WhileStatus::NodeUnFinish,
+                //ClosuresStatus: WhileStatus::NodeUnFinish,
                 NodeClosures: Box::new(NodeClosures),
             },
         };
@@ -270,7 +274,7 @@ impl WhileNode {
             Trigger,
             NodeClosures: WhileFunction {
                 FunctionName,
-                ClosuresStatus:WhileStatus::NodeUnFinish,
+                //ClosuresStatus:WhileStatus::NodeUnFinish,
                 NodeClosures: Box::new(NodeClosures),
             }
         }

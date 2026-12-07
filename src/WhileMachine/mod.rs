@@ -143,14 +143,56 @@
 //! 
 //! #### WhileNode
 //! 
-//! TODO
+//! WhileNode是WhileMachine内的WhileTable的基本单位  
+//! 但简单来说，它的核心内容即代表了用户所定义的闭包的单位封装  
+//! ``` ignore
+//! struct WhileNode {
+//!     Trigger: bool,
+//!     NodeClosure: WhileFunction,
+//! }
+//! ```
+//! 其中WhileFunction是一个私有封装  
+//! ``` ignore
+//! struct WhileFunction {
+//!     FunctionName: String,
+//! 
+//!     NodeClosures: Box<dyn FnMut()>,
+//! }
+//! ```
+//! 这里，NodeClosures需要保证用户传入一个动态解析，可变的Fn闭包  
+//! - 声明闭包为FnMut()，从而允许用户闭包可捕获用户域变量且能够重复调用多次  
+//! - 由于我们不能保证用户闭包为单一实例，因此它可能具有多种实现  
+//!   基于这一前提，它需要声明dyn以向Rust编译器提供动态解析每一个用户闭包实例  
+//! - 通过Box<F>向Vec提供统一类型单位，且使用堆内存保证可存储动态大小的闭包  
 //! 
 //! #### GlobalSignal
 //! 
-//! TODO
+//! 我们在WhileMachine中使用了RustStd内的std::sync::mpsc::channel的概念  
+//! 旨在从用户闭包域中向上级WhileMachine域传输对应信号，即GlobalSignal  
+//! 在WhileMachine库内，我们定义GlobalSignal封装为ChannelSignal  
+//! ``` ignore
+//! struct ChannelSignal {
+//!     WhileNodeSignal: WhileStatus,
+//!     WhileMachineSignal: MachineStatus,
+//! }
+//! ```
+//! 其中，对于WhileNodeSignal或WhileMachineSignal，它们仅是简单的二元枚举，以代表True或False  
+//! 在RunWhileMachine中，我们的内部函数会在函数生命周期以内封装ChannelSignal，发送整个ChannelSignal  
+//! 随后，通过.map()方法，单独取出必要的信号内存  
+//! 
+//! 我们在WhileMachine中提供了对WhileNodeSignal-WhileMachineSignal的二维-四元状态矩阵提供了对应状态的方法  
+//! 其中，我们公开了其中三种，我们以True表示Finish而False表示UnFinish  
+//! - NotDone()，即WhileStatus和MachineStatus均置False，等效于信号没有发送  
+//! - NodeDone()，即WhileStatus置True，MachineStatus置False，递进下一个Node  
+//! - AllDone()，即WhileStatus和MachineStatus均置True，中途退出WhileMachine  
+//! 对于私有的OnlyMachineDone()，它仅限于将MachineStatus置True，WhileStatus置False  
+//! 但OnlyMachineDone()的使用场景不明，我们也不建议将其与NodeDone()组合使用  
+//! 我们对Sender方法的默认使用，即“信号发送只有一次”  
 //! 
 //! ## Example
-//!```
+//! 
+//! 这一例子演示了WhileMachine的最小使用情景
+//!``` rust
 //! use ToyWhile::WhileMachine::Machine::*;
 //! 
 //! fn main() {
@@ -176,8 +218,39 @@
 //! 
 //!     WhileMachine.RunWhileMachine(); 
 //! }
-//!``` 
-//! TODO：ComingSoon
+//!```
+//! 
+//! 而这个例子展示了WhileMachine可以在子Node闭包中使用
+//! ``` rust
+//! use ToyWhile::WhileMachine::Machine::*;
+//! 
+//! fn main() {
+//!     let mut WhileMachine = WhileMachine::InitWhileMachine();
+//! 
+//!     let SenderHandle = WhileMachine.GetWhileMachineSender();
+//!     let Closure = move || {
+//!         let mut InnerWhileMachine = WhileMachine::InitWhileMachine();
+//!         
+//!         let InnerSenderHandle = InnerWhileMachine.GetWhileMachineSender();
+//! 
+//!         let mut InnerClosure = move || {
+//!             println!("HelloWorld, From InnerClosure!");
+//! 
+//!             InnerSenderHandle.Send_AllDone();
+//!         };
+//!         
+//!         InnerWhileMachine.WhileTable.AddSingleWhileNode(true, "InnerClosure".to_string(), InnerClosure);
+//!         InnerWhileMachine.RunWhileMachine();
+//! 
+//!         println!("HelloWorld, From Closure!");
+//!         SenderHandle.Send_AllDone();
+//!     };
+//!     
+//!     WhileMachine.WhileTable.AddSingleWhileNode(true, "Closure".to_string(), Closure);
+//!     WhileMachine.RunWhileMachine();
+//! }
+//! ``` 
+//! 
 
 pub mod Machine;
 mod Test;

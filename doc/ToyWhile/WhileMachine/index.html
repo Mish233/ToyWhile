@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="WhileMachine是组织一或多个WhileNode的总概念"><title>ToyWhile::WhileMachine - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-0c87338a.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="ToyWhile" data-themes="" data-resource-suffix="" data-rustdoc-version="1.99.1 (58cf8f9c3 2026-10-13) (Fedora 1.99.1-2.fc45)" data-channel="1.99.1" data-search-js="search-cf4fc35e.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../static.files/main-417ebf0a.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module WhileMachine</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../ToyWhile/index.html">ToyWhile</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module While<wbr>Machine</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#abstract" title="Abstract">Abstract</a></li><li><a href="#detail" title="Detail">Detail</a><ul><li><a href="#whilemachine" title="WhileMachine">WhileMachine</a></li><li><a href="#whilenode" title="WhileNode">WhileNode</a></li><li><a href="#globalsignal" title="GlobalSignal">GlobalSignal</a></li></ul></li><li><a href="#example" title="Example">Example</a></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="../index.html">In crate Toy<wbr>While</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">ToyWhile</a></div><h1>Module <span>While<wbr>Machine</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../src/ToyWhile/WhileMachine/mod.rs.html#1-138">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>WhileMachine是组织一或多个WhileNode的总概念</p>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="WhileMachine是组织一或多个WhileNode的总概念"><title>ToyWhile::WhileMachine - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="ToyWhile" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0 (0ef1bc386 2026-11-09) (Fedora 1.100.0-1.fc45)" data-channel="1.100.0" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module WhileMachine</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../ToyWhile/index.html">ToyWhile</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module While<wbr>Machine</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#abstract" title="Abstract">Abstract</a></li><li><a href="#detail" title="Detail">Detail</a><ul><li><a href="#whilemachine" title="WhileMachine">WhileMachine</a></li><li><a href="#whilenode" title="WhileNode">WhileNode</a></li><li><a href="#globalsignal" title="GlobalSignal">GlobalSignal</a></li></ul></li><li><a href="#example" title="Example">Example</a></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="../index.html">In crate Toy<wbr>While</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">ToyWhile</a></div><h1>Module <span>While<wbr>Machine</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../src/ToyWhile/WhileMachine/mod.rs.html#1-256">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>WhileMachine是组织一或多个WhileNode的总概念</p>
 <h3 id="abstract"><a class="doc-anchor" href="#abstract">§</a>Abstract</h3>
 <p>WhileMachine是一种对一维线性While块的提供抽象的总概念<br />
 其中While块是一种对内部代码的结构抽象<br />
@@ -31,15 +31,26 @@
 
 }</code></pre></div>
 <p>其中，我们所描述的WhileNode即上述伪代码中由NodeTrigger_n所控制的的子While部分<br />
-而WhileMachine即总共的，由MachineTrigger控制的全局While块</p>
+而WhileMachine即总共的由MachineTrigger控制的全局While块</p>
 <p>在整个WhileMachine中，我们假设有一个向所有的WhileNode和WhileMachine共享的信号内存，即“GlobalSignal”<br />
 在While末尾中对GlobalSignal的枚举类型的检测，而决定Node或Machine的开关</p>
-<p>对于GlobalSignal的修改，存在以下两种总可能</p>
+<p>对于GlobalSignal的传递，在内部机制中，我们使用了RustStd所提供的mpsc的Channel<br />
+从而允许将闭包域和WhileMachine内域进行单向的信号传递（而在Channel概念中，这属于消息传递行为范畴以内）<br />
+因此，在WhileMachine中，存在Channel的定义——拥有一个Receiver和作为克隆样本的Sender<br />
+其中，我们为克隆的Sender进行了概念的封装（WhileMachineSender），并在此基础上公开并提供预设的信号传递方法</p>
+<p>WhileMachine的使用可以被概括为这样的流程</p>
 <ul>
-<li>WhileNode内的信号传递,我们尝试在用户闭包内Wrap一个内部变量<br />
-该内部变量使用内部类型的内部方法以修改全局的GlobalSignal</li>
-<li>WhileMachine的控制，现在处于WIP阶段<br />
-我们会考虑统计Machine的“异常”循环次数，并在该变量大于Config定义的次数时自动退出</li>
+<li>初始化WhileMachine</li>
+<li>获得Sender封装（WhileMachineSender）</li>
+<li>定义你的闭包内容，并且确保该闭包
+<ul>
+<li>捕获Sender封装，否则你无法向WhileMachine发送信号<br />
+除此之外，请记得补充控制信号发送流程的相关逻辑</li>
+<li>闭包属性是FnMut</li>
+</ul>
+</li>
+<li>向WhileMachine加入你的闭包</li>
+<li>调用WhileMachine的方法“RunWhileMachine”</li>
 </ul>
 <p>最后，基于WhileMachine的内部实现，它存在我们事先预设的前提</p>
 <ul>
@@ -53,12 +64,15 @@
 <p>WhileMachine是形同如下的内存布局</p>
 
 <div class="example-wrap ignore"><a href="#" class="tooltip" title="This example is not tested">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="kw">struct </span>WhileMachine {
-    WhileTable: Vec&lt;WhileNode&gt;,
+    <span class="kw">pub </span>WhileTable: WhileTable,
+
+    MachineTrigger: bool,
     WhileMachineChannel: WhileMachineChannel,
 }</code></pre></div>
-<p>其中，对于WhileTable，我们尝试在下文的WhileNode进行展开表达<br />
+<p>其中，对于WhileTable，它是一个Vec结构的包装<br />
+我们尝试在下文的WhileNode进行展开表达<br />
 而WhileMachineChannel则对应为GlobalSignal的内容</p>
-<p>我们期待，对于WhileMachine，在展开方法等效为这样的用户编码模式</p>
+<p>我们期待，对于WhileMachine，在展开方法等效为这样的用户编码模式（结构式编程）</p>
 
 <div class="example-wrap ignore"><a href="#" class="tooltip" title="This example is not tested">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="kw">while </span>MachineTrigger == <span class="bool-val">true </span>{
 
@@ -76,21 +90,93 @@
 
         <span class="kw">match </span>MachineStatus {
             OK(UNFINISH) | <span class="prelude-val">Err</span>(<span class="kw">_</span>) =&gt; {
-                MachineTrigger = <span class="bool-val">false</span>;
+                MachineTrigger = <span class="bool-val">true</span>;
             }
             OK(FINISH) =&gt; {
-                MachineTrigger = <span class="bool-val">true</span>;
+                MachineTrigger = <span class="bool-val">false</span>;
             }
         };
 
     };
 
-}</code></pre></div><h5 id="whilenode"><a class="doc-anchor" href="#whilenode">§</a>WhileNode</h5>
-<p>TODO</p>
+    <span class="comment">//Next:CurrentNodeY, then Z
+    //And more
+
+</span>}</code></pre></div>
+<p>上述代码实际属于类似于Rust的伪代码，仅用作概念展示<br />
+我们对WhileMachine对其抽象为两层</p>
+<ul>
+<li>Machine层，代表结构式编程模式的抽象机器的整个周期</li>
+<li>Node层，代表结构式编程模式中，总层While以下分支的，如同树型结构的子While节点<br />
+其中，我们此处的使用情景被假设为单层，线性展开的简单情况<br />
+如涉及多层，请考虑在Node闭包内继续使用WhileMachine<br />
+其中，上述概念层均处在函数域RunWhileMachine中被体现，在没有调用该函数时，这些概念仅限于内存形式</li>
+</ul>
+<p>RunWhileMachine函数是WhileMachine中的核心函数存在，甚至可以说WhileMachine附属于RunWhileMachine函数<br />
+在预期情况下，它会是一个“意大利面条”式的代码，尽管现在（在该注释写到这里）它仅有70余行</p>
+<p>在用户完成了在我们的Abstract所描述的操作预备流程，即将调用一次成功的RunWhileMachine函数时<br />
+此时，处于用户的main函数域的主线程（注意：单线程前提）会切换为RunWhileMachine函数域<br />
+其中，此时相关的生命周期长度大小应当遵循如下大小关系：main函数域 &gt; WhileMachine结构 &gt; RunWhileMachine函数域</p>
+<p>在此之前，如需更为详细的RunWhileMachine内部逻辑细节，请参考源码。在此我们仅提供简单的逻辑描述<br />
+我们定义一个MachineTrigger所控制的While有限自动机，当且仅当Receiver接收到MachineFinish，机器结束运行<br />
+此外，我们假设了用户遗忘了MachineStatus（枚举，包括MachineFinish）的发送，但是所有的Node都已经结束生命（NodeTrigger置False）时的处理<br />
+注意，这并不是一个推荐的结束方式——在WhileMachine的所有Node的Trigger置False时，MachineTrigger也会置False以退出机器<br />
+另请留意：判断MachineFinish信号的match逻辑被写入了for线性循环以内，这一点我们会在后文提及</p>
+<p>在Machine有限自动机以内，我们定义了一个for循环并以CurrentNode代表WhileTable以内的当前节点，遵守线性顺序<br />
+在选中了CurrentNode时，我们则以此展开CurrentNode内的内存结构，部署Node的子有限自动机<br />
+在上文中，我们提及了这个for循环内包括了MachineStatus的match判断，而不是for以外——这可能产生了不必要的计算<br />
+此处的建议是有效的，前提是我们期待是WhileMachine无法中途退出。而在本文中，此处的期待为否——我们保留了Machine在NodeX的中途结束的可能<br />
+其中，中途退出的逻辑指“当前Node逻辑结束，退出选择CurrentNode的for循环和Machine”，因此在中途退出信号的Node发出者以后，不再运行后续的Node</p>
+<p>于是，在进入CurrentNode的有限自动机以内，它的行为仅有一个，即运行内部结构的闭包<br />
+运行结束以后，检查Receiver内的Signal，并进行match判断以决定CurrentNode是否退出，选择下一个Node</p>
+<h5 id="whilenode"><a class="doc-anchor" href="#whilenode">§</a>WhileNode</h5>
+<p>WhileNode是WhileMachine内的WhileTable的基本单位<br />
+但简单来说，它的核心内容即代表了用户所定义的闭包的单位封装</p>
+
+<div class="example-wrap ignore"><a href="#" class="tooltip" title="This example is not tested">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="kw">struct </span>WhileNode {
+    Trigger: bool,
+    NodeClosure: WhileFunction,
+}</code></pre></div>
+<p>其中WhileFunction是一个私有封装</p>
+
+<div class="example-wrap ignore"><a href="#" class="tooltip" title="This example is not tested">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="kw">struct </span>WhileFunction {
+    FunctionName: String,
+
+    NodeClosures: Box&lt;<span class="kw">dyn </span>FnMut()&gt;,
+}</code></pre></div>
+<p>这里，NodeClosures需要保证用户传入一个动态解析，可变的Fn闭包</p>
+<ul>
+<li>声明闭包为FnMut()，从而允许用户闭包可捕获用户域变量且能够重复调用多次</li>
+<li>由于我们不能保证用户闭包为单一实例，因此它可能具有多种实现<br />
+基于这一前提，它需要声明dyn以向Rust编译器提供动态解析每一个用户闭包实例</li>
+<li>通过Box<F>向Vec提供统一类型单位，且使用堆内存保证可存储动态大小的闭包</li>
+</ul>
 <h5 id="globalsignal"><a class="doc-anchor" href="#globalsignal">§</a>GlobalSignal</h5>
-<p>TODO</p>
+<p>我们在WhileMachine中使用了RustStd内的std::sync::mpsc::channel的概念<br />
+旨在从用户闭包域中向上级WhileMachine域传输对应信号，即GlobalSignal<br />
+在WhileMachine库内，我们定义GlobalSignal封装为ChannelSignal</p>
+
+<div class="example-wrap ignore"><a href="#" class="tooltip" title="This example is not tested">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="kw">struct </span>ChannelSignal {
+    WhileNodeSignal: WhileStatus,
+    WhileMachineSignal: MachineStatus,
+}</code></pre></div>
+<p>其中，对于WhileNodeSignal或WhileMachineSignal，它们仅是简单的二元枚举，以代表True或False<br />
+在RunWhileMachine中，我们的内部函数会在函数生命周期以内封装ChannelSignal，发送整个ChannelSignal<br />
+随后，通过.map()方法，单独取出必要的信号内存</p>
+<p>我们在WhileMachine中提供了对WhileNodeSignal-WhileMachineSignal的二维-四元状态矩阵提供了对应状态的方法<br />
+其中，我们公开了其中三种，我们以True表示Finish而False表示UnFinish</p>
+<ul>
+<li>NotDone()，即WhileStatus和MachineStatus均置False，等效于信号没有发送</li>
+<li>NodeDone()，即WhileStatus置True，MachineStatus置False，递进下一个Node</li>
+<li>AllDone()，即WhileStatus和MachineStatus均置True，中途退出WhileMachine<br />
+对于私有的OnlyMachineDone()，它仅限于将MachineStatus置True，WhileStatus置False<br />
+但OnlyMachineDone()的使用场景不明，我们也不建议将其与NodeDone()组合使用<br />
+我们对Sender方法的默认使用，即“信号发送只有一次”</li>
+</ul>
 <h3 id="example"><a class="doc-anchor" href="#example">§</a>Example</h3>
-<div class="example-wrap"><pre class="rust rust-example-rendered"><code> <span class="kw">use </span>ToyWhile::WhileMachine::WhileBlock::<span class="kw-2">*</span>;
+<p>这一例子演示了WhileMachine的最小使用情景</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code> <span class="kw">use </span>ToyWhile::WhileMachine::Machine::<span class="kw-2">*</span>;
  
  <span class="kw">fn </span>main() {
      <span class="kw">let </span><span class="kw-2">mut </span>VarY:i32 = <span class="number">0</span>;
@@ -111,9 +197,36 @@
          SenderHandle_X.Send_AllDone();
      };
  
-     WhileMachine.AddSingleWhileNode(<span class="bool-val">true</span>, <span class="string">"Closure_X"</span>.to_string(), Closure_X);
+     WhileMachine.WhileTable.AddSingleWhileNode(<span class="bool-val">true</span>, <span class="string">"Closure_X"</span>.to_string(), Closure_X);
  
      WhileMachine.RunWhileMachine(); 
  }</code></pre></div>
-<p>TODO：ComingSoon</p>
-</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="WhileBlock/index.html" title="mod ToyWhile::WhileMachine::WhileBlock">While<wbr>Block</a></dt></dl></section></div></main></body></html>
+<p>而这个例子展示了WhileMachine可以在子Node闭包中使用</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>ToyWhile::WhileMachine::Machine::<span class="kw-2">*</span>;
+
+<span class="kw">fn </span>main() {
+    <span class="kw">let </span><span class="kw-2">mut </span>WhileMachine = WhileMachine::InitWhileMachine();
+
+    <span class="kw">let </span>SenderHandle = WhileMachine.GetWhileMachineSender();
+    <span class="kw">let </span>Closure = <span class="kw">move </span>|| {
+        <span class="kw">let </span><span class="kw-2">mut </span>InnerWhileMachine = WhileMachine::InitWhileMachine();
+        
+        <span class="kw">let </span>InnerSenderHandle = InnerWhileMachine.GetWhileMachineSender();
+
+        <span class="kw">let </span><span class="kw-2">mut </span>InnerClosure = <span class="kw">move </span>|| {
+            <span class="macro">println!</span>(<span class="string">"HelloWorld, From InnerClosure!"</span>);
+
+            InnerSenderHandle.Send_AllDone();
+        };
+        
+        InnerWhileMachine.WhileTable.AddSingleWhileNode(<span class="bool-val">true</span>, <span class="string">"InnerClosure"</span>.to_string(), InnerClosure);
+        InnerWhileMachine.RunWhileMachine();
+
+        <span class="macro">println!</span>(<span class="string">"HelloWorld, From Closure!"</span>);
+        SenderHandle.Send_AllDone();
+    };
+    
+    WhileMachine.WhileTable.AddSingleWhileNode(<span class="bool-val">true</span>, <span class="string">"Closure"</span>.to_string(), Closure);
+    WhileMachine.RunWhileMachine();
+}</code></pre></div></div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="Machine/index.html" title="mod ToyWhile::WhileMachine::Machine">Machine</a></dt></dl></section></div></main></body></html>

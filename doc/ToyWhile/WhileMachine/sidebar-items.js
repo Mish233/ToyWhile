@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["WhileBlock"]};
+window.SIDEBAR_ITEMS = {"mod":["Machine"]};

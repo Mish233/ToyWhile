@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"enum":["MachineStatus","WhileStatus"],"struct":["ChannelSignal","WhileMachine","WhileMachineSender"]};
