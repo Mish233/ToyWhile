@@ -110,6 +110,60 @@ fn Test_RunWhileMachine_Complex() {
 }
 
 #[test]
+//IGNORE: 计划中的实现，现在虽然能够通过测试但不符合预期
+#[ignore]
+//CPE: Cross-Programs Execution
+fn Test_RunWhileMachine_CPE() {
+    let mut WhileMachine = WhileMachine::InitWhileMachine();
+
+    let SenderHandle_X = WhileMachine.GetWhileMachineSender();
+    let SenderHandle_Y = WhileMachine.GetWhileMachineSender();
+
+    let mut Var_X:i32 = 0;
+    let mut Var_Y:i32 = 0;
+
+    let Closure_X = move || {
+        Var_Y +=1;
+
+        println!("VarY += 1, X Report");
+
+        // (3 / 1) = 3
+        if Var_Y >= 3 {
+            //Closure_X Win
+
+            println!("Closure_X Win!");
+
+            SenderHandle_X.Send_AllDone();
+        } else {
+            SenderHandle_X.Send_NotDone();
+        }
+    };
+    let Closure_Y = move || {
+        Var_X += 2;
+
+        println!("VarX += 2, Y Report");
+
+        // (14 / 2) = 7
+        if Var_X >= 14 {
+            //Closure_Y Lose
+
+            println!("Closure_Y Win!");
+
+            //NEVER
+            SenderHandle_Y.Send_AllDone();
+        } else {
+            SenderHandle_Y.Send_NotDone();
+        }
+    };
+
+    WhileMachine.WhileTable.AddSingleWhileNode(true, "Closure_X".to_string(), Closure_X);
+    WhileMachine.WhileTable.AddSingleWhileNode(true, "Closure_Y".to_string(), Closure_Y);
+
+    WhileMachine.RunWhileMachine();
+
+}
+
+#[test]
 fn Test_RunWhileMachine_InnerClosureWhileMachine() {
     let mut WhileMachine = WhileMachine::InitWhileMachine();
 

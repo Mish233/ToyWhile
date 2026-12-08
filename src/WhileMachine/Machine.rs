@@ -2,6 +2,7 @@ use std::sync::mpsc::{self, Sender, Receiver};
 use std::cell::RefCell;
 use std::vec::Vec;
 use std::rc::Rc;
+use std::option::Option;
 
 ///WhileMachine的总概念抽象
 pub struct WhileMachine 
@@ -60,12 +61,16 @@ pub struct ChannelSignal {
     WhileMachineSignal: MachineStatus,
 }
 
+///WhileStatus代表了WhileMachine中的WhileNode开关情况  
+///最终，它会在RunWhileMachine中被取出，做出置CurrentNode.Trigger的决策  
 #[derive(Clone)]
 pub enum WhileStatus {
     NodeFinish,
     NodeUnFinish,
 }
 
+///MachineStatus代表了WhileMachine中的WhileMachine开关情况  
+///它会在每一个Node结束运行时被检测，以决定是否中途退出/末尾退出（保证最后的Node是执行AllDone()）  
 #[derive(Clone)]
 pub enum MachineStatus {
     MachineFinish,
@@ -252,12 +257,35 @@ impl WhileTable {
         
     }
 
+    //应该输出Option<Vec<usize>>
+    pub fn QueryWhileNode_FromName(&self, FunctionName:String) -> Option<Vec<usize>>{
+        let mut QueryVector: Vec<usize> = vec!();
+        let mut NodeUid: usize = 0;
+
+        for CurrentNode in &self.InnerVecTable {    
+            if CurrentNode.NodeClosures.FunctionName == FunctionName {
+                QueryVector.push(NodeUid);
+            }
+
+            NodeUid += 1;
+        }
+
+        if QueryVector.is_empty() != true {
+            Some(QueryVector)
+        } else {
+            None
+        }
+    }
     pub fn CleanWhileTable(&mut self) {
         self.InnerVecTable.clear()
     }
 
     pub fn CheckWhileTable_EmptyStatus(&self) -> bool{
         self.InnerVecTable.is_empty()
+    }
+
+    pub fn CheckWhileTable_Length(&self) -> usize {
+        self.InnerVecTable.len()
     }
 }
 
@@ -284,6 +312,10 @@ impl WhileNode {
         (self.NodeClosures.NodeClosures)()
     }
 
+    pub fn WhileNodeRename(&mut self, FunctionName: String) {
+        self.NodeClosures.FunctionName = FunctionName;
+    }
+    
     fn CheckTrigger(&self) -> bool {
         self.Trigger.clone()
     }
@@ -296,9 +328,6 @@ impl WhileNode {
         self.Trigger = false;
     }
 
-    fn Rename(&mut self, FunctionName: String) {
-        self.NodeClosures.FunctionName = FunctionName;
-    }
 }
 
 impl WhileMachineSender<ChannelSignal> {
@@ -355,8 +384,14 @@ impl WhileMachineSender<ChannelSignal> {
 
         self.InnerSender.send(GlobalSignal);
     }
+
+    //TODO:需要补充能够重新激活某个位置Node的信号能力，以及核心函数内的逻辑
+
 }
 
+///WhileMachineUnit是一种契约，以规定WhileMachine概念中的创建情况  
+/// - 目前而言，它仅有一个共同约定函数：InitUnit()，用以初始化对应类型单位的Self  
+///   - 在InitUnit()的契约中，你需要保证它是无参的。在函数内封装默认参数，或者Unit本身不需要参数  
 pub trait WhileMachineUnit {
     fn InitUnit() -> Self;
 }
