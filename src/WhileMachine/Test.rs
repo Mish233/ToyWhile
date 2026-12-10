@@ -119,6 +119,9 @@ fn Test_RunWhileMachine_CPE() {
     let SenderHandle_X = WhileMachine.GetWhileMachineSender();
     let SenderHandle_Y = WhileMachine.GetWhileMachineSender();
 
+    let FunctionName_X: String = "Closure_X".to_string();
+    let FunctionName_Y: String = "Closure_Y".to_string();
+
     let mut Var_X:i32 = 0;
     let mut Var_Y:i32 = 0;
 
@@ -127,12 +130,13 @@ fn Test_RunWhileMachine_CPE() {
 
         println!("VarY += 1, X Report");
 
-        // (3 / 1) = 3
-        if Var_Y >= 3 {
+        // (14 / 2) = 7
+        if Var_X >= 14 {
             //Closure_X Win
 
             println!("Closure_X Win!");
 
+            //NEVER
             SenderHandle_X.Send_AllDone();
         } else {
             SenderHandle_X.Send_NotDone();
@@ -143,21 +147,20 @@ fn Test_RunWhileMachine_CPE() {
 
         println!("VarX += 2, Y Report");
 
-        // (14 / 2) = 7
-        if Var_X >= 14 {
+        // (3 / 1) = 3
+        if Var_Y >= 3 {
             //Closure_Y Lose
 
             println!("Closure_Y Win!");
 
-            //NEVER
             SenderHandle_Y.Send_AllDone();
         } else {
             SenderHandle_Y.Send_NotDone();
         }
     };
 
-    WhileMachine.WhileTable.AddSingleWhileNode(true, "Closure_X".to_string(), Closure_X);
-    WhileMachine.WhileTable.AddSingleWhileNode(true, "Closure_Y".to_string(), Closure_Y);
+    WhileMachine.WhileTable.AddSingleWhileNode(true, FunctionName_X, Closure_X);
+    WhileMachine.WhileTable.AddSingleWhileNode(true, FunctionName_Y, Closure_Y);
 
     WhileMachine.RunWhileMachine();
 

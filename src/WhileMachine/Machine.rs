@@ -57,6 +57,7 @@ pub struct WhileMachineSender<ChannelSignal> {
 /// - MachineSignal，即Enum“MachineStatus”，代表整个WhileMachine的开关  
 #[derive(Clone)]
 pub struct ChannelSignal {
+    ResetSignal: ResetNodeTrigger,
     WhileNodeSignal: WhileStatus,
     WhileMachineSignal: MachineStatus,
 }
@@ -75,6 +76,12 @@ pub enum WhileStatus {
 pub enum MachineStatus {
     MachineFinish,
     MachineUnFinish,
+}
+
+#[derive(Clone)]
+pub enum ResetNodeTrigger {
+    Reset(Vec<usize>),
+    None,
 }
 
 impl WhileMachine {
@@ -120,6 +127,7 @@ impl WhileMachine {
         while self.MachineTrigger == true {
             //WhileMachine域
             let mut BoolPool: Vec<bool> = vec![];
+            let mut ResetNodePool: Vec<usize> = vec![];
 
             //线性展开WhileTable存储的闭包
             for CurrentNode in &mut self.WhileTable.InnerVecTable {
@@ -149,6 +157,18 @@ impl WhileMachine {
                         }
                     };
 
+                    let ResetNode = GlobalSignal.clone().map(|GlobalSignal| GlobalSignal.ResetSignal);
+
+                    match ResetNode {
+                        Ok(ResetNodeTrigger::None) | Err(_) => {
+                            //Do Nothing
+                        }
+                        Ok(ResetNodeTrigger::Reset(ResetNodes)) => {
+                            for ResetNode in ResetNodes {
+                                ResetNodePool.push(ResetNode);
+                            }
+                        }
+                    }
                 };//WhileNode_X生命结束
 
                 let WhileMachineStatus = GlobalSignal.clone().map(|GlobalSignal| GlobalSignal.WhileMachineSignal);
@@ -183,6 +203,14 @@ impl WhileMachine {
                 };
 
             };//Table遍寻至末尾的WhileNode
+
+            if ResetNodePool.is_empty() != true {
+                for ResetNodeUid in &ResetNodePool {
+                    if *ResetNodeUid < self.WhileTable.CheckWhileTable_Length() {
+                        self.WhileTable.InnerVecTable[*ResetNodeUid].TurnOn();
+                    }
+                }
+            }
 
         }; //WhileMachine生命结束
 
@@ -338,6 +366,8 @@ impl WhileMachineSender<ChannelSignal> {
     pub fn Send_AllDone(&self) 
     {
         let GlobalSignal: ChannelSignal = ChannelSignal {
+            ResetSignal: ResetNodeTrigger::None,
+
             WhileNodeSignal: WhileStatus::NodeFinish,
             WhileMachineSignal: MachineStatus::MachineFinish,
         };
@@ -351,6 +381,8 @@ impl WhileMachineSender<ChannelSignal> {
     pub fn Send_NodeDone(&self) 
     {
         let GlobalSignal: ChannelSignal = ChannelSignal {
+            ResetSignal: ResetNodeTrigger::None,
+
             WhileNodeSignal: WhileStatus::NodeFinish,
             WhileMachineSignal: MachineStatus::MachineUnFinish,
         };
@@ -365,6 +397,8 @@ impl WhileMachineSender<ChannelSignal> {
     {
         //别意：向WhileMachine发送存活信号，防止Machine视为异常
         let GlobalSignal: ChannelSignal = ChannelSignal {
+            ResetSignal: ResetNodeTrigger::None,
+
             WhileNodeSignal: WhileStatus::NodeUnFinish,
             WhileMachineSignal: MachineStatus::MachineUnFinish,
         };
@@ -378,6 +412,8 @@ impl WhileMachineSender<ChannelSignal> {
     fn Send_OnlyMachineDone(&self) 
     {
         let GlobalSignal: ChannelSignal = ChannelSignal {
+            ResetSignal: ResetNodeTrigger::None,
+
             WhileNodeSignal: WhileStatus::NodeUnFinish,
             WhileMachineSignal: MachineStatus::MachineFinish,
         };
@@ -386,6 +422,16 @@ impl WhileMachineSender<ChannelSignal> {
     }
 
     //TODO:需要补充能够重新激活某个位置Node的信号能力，以及核心函数内的逻辑
+    pub fn Send_ResetNodeTrigger(&self, NodeUid: Vec<usize>) {
+        let GlobalSignal: ChannelSignal = ChannelSignal {
+            ResetSignal: ResetNodeTrigger::Reset(NodeUid),
+
+            WhileNodeSignal: WhileStatus::NodeFinish,
+            WhileMachineSignal: MachineStatus::MachineUnFinish,
+        };
+
+        self.InnerSender.send(GlobalSignal);
+    }
 
 }
 
