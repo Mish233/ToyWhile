@@ -1,3 +1,6 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use crate::WhileMachine::Machine::*;
 
 #[test]
@@ -68,8 +71,12 @@ fn Test_RunWhileMachine_Complex() {
     
     //闭包内变量会随着调用而结束自己的生命周期
     //如果你需要持久化保存，你可能需要在用户域内提供对应内存
-    //这是一个缺陷
-    let mut VarY:i32 = 0;
+    //这是一个缺陷——你甚至需要考虑某些类型是否实现了Copy
+    //这样会导致你的所有者在传入闭包时，仅拷贝值再创造一个新所有者
+    //此处的问题是它不是共享内存，尽管共享内存是有风险的
+    let VarY = Rc::new(RefCell::new(0_i32 ) );
+    let Var_Y_Handle = Rc::clone(&VarY);
+    
 
     //涉及闭包域外逻辑的使用
     let Closure_Y = move || {
@@ -85,11 +92,11 @@ fn Test_RunWhileMachine_Complex() {
 
         println!("HelloWorld,From Y");
 
-        if VarY < 10 {
-            println!("Y's Report: VarY != 10(Now:{}), NodeY Not Done Here", VarY);
-            VarY += 1;
+        if *Var_Y_Handle.borrow_mut() < 10 {
+            println!("Y's Report: VarY != 10(Now:{}), NodeY Not Done Here", *Var_Y_Handle.borrow_mut());
+            *Var_Y_Handle.borrow_mut() += 1;
         } else {
-            println!("Y's Report: VarY = 10(Now:{}), Well Done", VarY);
+            println!("Y's Report: VarY = 10(Now:{}), Well Done", *Var_Y_Handle.borrow_mut());
             SenderHandle_Y.Send_NodeDone();
         }
         
@@ -107,11 +114,12 @@ fn Test_RunWhileMachine_Complex() {
 
 
     WhileMachine.RunWhileMachine(); 
+
+    println!("VarY = {}", VarY.borrow())
 }
 
 #[test]
 //IGNORE: 计划中的实现，现在虽然能够通过测试但不符合预期
-#[ignore]
 //CPE: Cross-Programs Execution
 fn Test_RunWhileMachine_CPE() {
     let mut WhileMachine = WhileMachine::InitWhileMachine();
@@ -122,40 +130,48 @@ fn Test_RunWhileMachine_CPE() {
     let FunctionName_X: String = "Closure_X".to_string();
     let FunctionName_Y: String = "Closure_Y".to_string();
 
-    let mut Var_X:i32 = 0;
-    let mut Var_Y:i32 = 0;
+    //类型i32因为实现了Copy，Rust闭包会直接创建新所有者并值移动
+    //这会导致Var_X/Var_Y会在闭包内新建新的隐形所有者，无法修改用户域的
+    let Var_X = Rc::new(RefCell::new(0_i32 ) );
+    let Var_Y = Rc::new(RefCell::new(0_i32 ) );
+    let Var_X_Handle = Rc::clone(&Var_X);
+    let Var_X_Handle_ForY = Rc::clone(&Var_X);
+    let Var_Y_Handle = Rc::clone(&Var_Y);
+    let Var_Y_Handle_ForX = Rc::clone(&Var_Y);
 
     let Closure_X = move || {
-        Var_Y +=1;
+        *Var_Y_Handle.borrow_mut() += 1;
 
-        println!("VarY += 1, X Report");
+        println!("VarY += 1({}), X Report", *Var_Y_Handle.borrow());
+        //println!("{}", Var_X);
 
         // (14 / 2) = 7
-        if Var_X >= 14 {
-            //Closure_X Win
+        if *Var_X_Handle_ForY.borrow() >= 14 {
+            //Closure_X Lose
 
             println!("Closure_X Win!");
 
             //NEVER
             SenderHandle_X.Send_AllDone();
         } else {
-            SenderHandle_X.Send_NotDone();
+            SenderHandle_X.Send_ResetNode("Closure_Y".to_string());
         }
     };
     let Closure_Y = move || {
-        Var_X += 2;
+        *Var_X_Handle.borrow_mut() += 2;
 
-        println!("VarX += 2, Y Report");
+        println!("VarX += 2({}), Y Report", *Var_X_Handle.borrow());
+        //println!("{}", Var_Y);
 
         // (3 / 1) = 3
-        if Var_Y >= 3 {
-            //Closure_Y Lose
+        if *Var_Y_Handle_ForX.borrow() >= 3 {
+            //Closure_Y Win
 
             println!("Closure_Y Win!");
 
             SenderHandle_Y.Send_AllDone();
         } else {
-            SenderHandle_Y.Send_NotDone();
+            SenderHandle_Y.Send_ResetNode("Closure_X".to_string());
         }
     };
 
@@ -163,6 +179,9 @@ fn Test_RunWhileMachine_CPE() {
     WhileMachine.WhileTable.AddSingleWhileNode(true, FunctionName_Y, Closure_Y);
 
     WhileMachine.RunWhileMachine();
+
+    println!("Var_X = {}, it need to 14. So it is lose", Var_X.borrow() );
+    println!("Var_Y = {}, it need to 3. So it is win", Var_Y.borrow() );
 
 }
 

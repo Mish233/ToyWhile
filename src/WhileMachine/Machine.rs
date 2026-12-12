@@ -80,7 +80,7 @@ pub enum MachineStatus {
 
 #[derive(Clone)]
 pub enum ResetNodeTrigger {
-    Reset(Vec<usize>),
+    Reset(String),
     None,
 }
 
@@ -124,16 +124,19 @@ impl WhileMachine {
     {
         let mut GlobalSignal = Err(std::sync::mpsc::TryRecvError::Empty);
 
-        while self.MachineTrigger == true {
+        while self.MachineTrigger == true 
+        {
             //WhileMachine域
             let mut BoolPool: Vec<bool> = vec![];
-            let mut ResetNodePool: Vec<usize> = vec![];
+            let mut ResetNodeNamePool: Vec<String> = vec![];
 
             //线性展开WhileTable存储的闭包
-            for CurrentNode in &mut self.WhileTable.InnerVecTable {
+            for CurrentNode in &mut self.WhileTable.InnerVecTable 
+            {
                 //let mut BoolPool: Vec<bool> = vec![];
 
-                while CurrentNode.Trigger == true {
+                while CurrentNode.Trigger == true 
+                {
                     //WhileNode域
 
                     (CurrentNode.NodeClosures.NodeClosures)();
@@ -157,25 +160,38 @@ impl WhileMachine {
                         }
                     };
 
+                    // let ResetNode = GlobalSignal.clone().map(|GlobalSignal| GlobalSignal.ResetSignal);
+
+                    // match ResetNode {
+                    //     Ok(ResetNodeTrigger::None) | Err(_) => {
+                    //         //Do Nothing
+                    //     }
+                    //     Ok(ResetNodeTrigger::Reset(ResetNodes)) => {
+                    //         for ResetNode in ResetNodes {
+                    //             ResetNodePool.push(ResetNode);
+                    //         }
+                    //     }
+                    // }
+
                     let ResetNode = GlobalSignal.clone().map(|GlobalSignal| GlobalSignal.ResetSignal);
 
                     match ResetNode {
                         Ok(ResetNodeTrigger::None) | Err(_) => {
                             //Do Nothing
                         }
-                        Ok(ResetNodeTrigger::Reset(ResetNodes)) => {
-                            for ResetNode in ResetNodes {
-                                ResetNodePool.push(ResetNode);
-                            }
+                        Ok(ResetNodeTrigger::Reset(ResetNodeFunctionName)) => {
+                            ResetNodeNamePool.push(ResetNodeFunctionName);
                         }
                     }
+
                 };//WhileNode_X生命结束
 
                 let WhileMachineStatus = GlobalSignal.clone().map(|GlobalSignal| GlobalSignal.WhileMachineSignal);
 
                 match WhileMachineStatus {
                     Ok(MachineStatus::MachineUnFinish) | Err(_) => {
-                        self.MachineTrigger = false;
+                        //println!("Should be there!");
+                        self.MachineTrigger = true;
 
                         //保存线性循环内直到当前Node的Trigger状态，以保证
                         //- 当Machine所有节点为false时，正常退出Machine
@@ -186,12 +202,16 @@ impl WhileMachine {
                         //  此时Machine将直接退出，不会在BoolPool存储毫无必要的Bool状态
                         //- BoolPool生命周期持续至For线性循环结束而被初始化（自动清空）
                         //  不会保存失效的（来自上一轮的）无必要Bool状态
+
+                        // BoolPool.push(CurrentNode.Trigger);
+                        // for CurrentNodeBool in &BoolPool {
+                        //     if *CurrentNodeBool == true && ResetNodeNamePool.is_empty() != true{
+                        //         println!("Should be there!");
+                        //         self.MachineTrigger = true;
+                        //     }
+                        // }
+
                         BoolPool.push(CurrentNode.Trigger);
-                        for CurrentNodeBool in &BoolPool {
-                            if *CurrentNodeBool == true {
-                                self.MachineTrigger = true;
-                            }
-                        }
                     }
                     Ok(MachineStatus::MachineFinish) => {
                         self.MachineTrigger = false;
@@ -204,10 +224,19 @@ impl WhileMachine {
 
             };//Table遍寻至末尾的WhileNode
 
-            if ResetNodePool.is_empty() != true {
-                for ResetNodeUid in &ResetNodePool {
-                    if *ResetNodeUid < self.WhileTable.CheckWhileTable_Length() {
-                        self.WhileTable.InnerVecTable[*ResetNodeUid].TurnOn();
+            if ResetNodeNamePool.is_empty() != true {
+                for NodeName in ResetNodeNamePool {
+                    let NodePool = self.WhileTable.QueryWhileNode_FromName(NodeName);
+
+                    for NodeIndex in NodePool.expect("Panic: Not exist node call as NodeName") {
+                        self.WhileTable.InnerVecTable[NodeIndex].TurnOn();
+                    }
+                }
+                
+            } else {
+                for CurrentNodeBool in &BoolPool {
+                    if *CurrentNodeBool == true {
+                        self.MachineTrigger = true;
                     }
                 }
             }
@@ -422,9 +451,19 @@ impl WhileMachineSender<ChannelSignal> {
     }
 
     //TODO:需要补充能够重新激活某个位置Node的信号能力，以及核心函数内的逻辑
-    pub fn Send_ResetNodeTrigger(&self, NodeUid: Vec<usize>) {
+    // pub fn Send_ResetNodeTrigger(&self, NodeUid: Vec<usize>) {
+    //     let GlobalSignal: ChannelSignal = ChannelSignal {
+    //         ResetSignal: ResetNodeTrigger::Reset(NodeUid),
+
+    //         WhileNodeSignal: WhileStatus::NodeFinish,
+    //         WhileMachineSignal: MachineStatus::MachineUnFinish,
+    //     };
+
+    //     self.InnerSender.send(GlobalSignal);
+    // }
+    pub fn Send_ResetNode(&self, NodeName: String) {
         let GlobalSignal: ChannelSignal = ChannelSignal {
-            ResetSignal: ResetNodeTrigger::Reset(NodeUid),
+            ResetSignal: ResetNodeTrigger::Reset(NodeName),
 
             WhileNodeSignal: WhileStatus::NodeFinish,
             WhileMachineSignal: MachineStatus::MachineUnFinish,
@@ -432,7 +471,6 @@ impl WhileMachineSender<ChannelSignal> {
 
         self.InnerSender.send(GlobalSignal);
     }
-
 }
 
 ///WhileMachineUnit是一种契约，以规定WhileMachine概念中的创建情况  
