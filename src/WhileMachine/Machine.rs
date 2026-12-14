@@ -237,6 +237,9 @@ impl WhileMachine {
                 for CurrentNodeBool in &BoolPool {
                     if *CurrentNodeBool == true {
                         self.MachineTrigger = true;
+                        break
+                    } else {
+                        self.MachineTrigger = false;
                     }
                 }
             }
