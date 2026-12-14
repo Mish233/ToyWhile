@@ -119,7 +119,6 @@ fn Test_RunWhileMachine_Complex() {
 }
 
 #[test]
-//IGNORE: 计划中的实现，现在虽然能够通过测试但不符合预期
 //CPE: Cross-Programs Execution
 fn Test_RunWhileMachine_CPE() {
     let mut WhileMachine = WhileMachine::InitWhileMachine();

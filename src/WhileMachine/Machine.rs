@@ -78,6 +78,10 @@ pub enum MachineStatus {
     MachineUnFinish,
 }
 
+///这个枚举名字很怪，我们可能需要重新思考它的命名  
+///ResetNodeTrigger是一种向Machine域传递FunctionName的信号  
+///Rust的枚举机制允许用户声明无内存占用的枚举类型，这很好  
+///所以在需要时，你也可以声明这个枚举有数据内存  
 #[derive(Clone)]
 pub enum ResetNodeTrigger {
     Reset(String),
@@ -118,8 +122,10 @@ impl WhileMachine {
     /// - 进入WhileNode由Trigger控制的While循环  
     ///   WhileNode的While循环尝试运行用户闭包  
     /// - 所有的Trigger（MachineTrigger和NodeTrigger）完全由用户闭包控制
-    ///   除非进入我们假设的“异常情景”  
-    ///   - Node域“无法结束”，当NodeTrigger循环次数超过DeadLockNum触发  
+    ///   除非进入我们所假设的路径  
+    ///   - BoolPool，用户没有使用Reset情况，会将Machine的所有Node置False视为异常状态
+    ///     它会检测Machine运行（中途）过的所有Node的Trigger，如果全为False会设置MachineTrigger为False
+    ///   - Reset，用户使用了Reset声明一部分节点需要重启
     pub fn RunWhileMachine(&mut self) 
     {
         let mut GlobalSignal = Err(std::sync::mpsc::TryRecvError::Empty);
@@ -133,7 +139,6 @@ impl WhileMachine {
             //线性展开WhileTable存储的闭包
             for CurrentNode in &mut self.WhileTable.InnerVecTable 
             {
-                //let mut BoolPool: Vec<bool> = vec![];
 
                 while CurrentNode.Trigger == true 
                 {
@@ -141,6 +146,9 @@ impl WhileMachine {
 
                     (CurrentNode.NodeClosures.NodeClosures)();
 
+                    //recv()实际假设Sender会多次发送信息，除非用户主动关闭Channel
+                    //在本实现内，这没有任何意义，我们只检查一次信号（这暂时是一个限制）
+                    //如果发送失败，它应该被视为失败，不是等待
                     GlobalSignal = self
                         .WhileMachineChannel
                         .Receiver
@@ -159,19 +167,6 @@ impl WhileMachine {
                             CurrentNode.TurnOff();
                         }
                     };
-
-                    // let ResetNode = GlobalSignal.clone().map(|GlobalSignal| GlobalSignal.ResetSignal);
-
-                    // match ResetNode {
-                    //     Ok(ResetNodeTrigger::None) | Err(_) => {
-                    //         //Do Nothing
-                    //     }
-                    //     Ok(ResetNodeTrigger::Reset(ResetNodes)) => {
-                    //         for ResetNode in ResetNodes {
-                    //             ResetNodePool.push(ResetNode);
-                    //         }
-                    //     }
-                    // }
 
                     let ResetNode = GlobalSignal.clone().map(|GlobalSignal| GlobalSignal.ResetSignal);
 
@@ -202,14 +197,12 @@ impl WhileMachine {
                         //  此时Machine将直接退出，不会在BoolPool存储毫无必要的Bool状态
                         //- BoolPool生命周期持续至For线性循环结束而被初始化（自动清空）
                         //  不会保存失效的（来自上一轮的）无必要Bool状态
-
-                        // BoolPool.push(CurrentNode.Trigger);
-                        // for CurrentNodeBool in &BoolPool {
-                        //     if *CurrentNodeBool == true && ResetNodeNamePool.is_empty() != true{
-                        //         println!("Should be there!");
-                        //         self.MachineTrigger = true;
-                        //     }
-                        // }
+                        //- Reset与BoolPool逻辑应当保持各自独立
+                        //  Reset被确定时，我们不能将所有的Node全False视为“不再有逻辑”，逻辑会被Reset复活
+                        //  如果复活仍然没有导致任何Node启动逻辑，那就让这个机器空转一次，随即进入BoolPool路径
+                        //  或许Reset也可能导致了死锁，跳过了BoolPool的预防机制
+                        //  实际来讲，在你使用Reset时，BoolPool所防御的非法状态，被Reset的承诺保证是合法的中途状态
+                        //  我们对此无能为力（这不是一个缺陷），除非有新的思路证明Reset的所需要预防的非法状态
 
                         BoolPool.push(CurrentNode.Trigger);
                     }
@@ -236,6 +229,7 @@ impl WhileMachine {
             } else {
                 for CurrentNodeBool in &BoolPool {
                     if *CurrentNodeBool == true {
+                        //
                         self.MachineTrigger = true;
                         break
                     } else {
@@ -317,7 +311,7 @@ impl WhileTable {
         
     }
 
-    //应该输出Option<Vec<usize>>
+    //应该输出Option<Vec<usize>>，其中usize是Node在Vec内的下标
     pub fn QueryWhileNode_FromName(&self, FunctionName:String) -> Option<Vec<usize>>{
         let mut QueryVector: Vec<usize> = vec!();
         let mut NodeUid: usize = 0;
@@ -453,17 +447,11 @@ impl WhileMachineSender<ChannelSignal> {
         self.InnerSender.send(GlobalSignal);
     }
 
-    //TODO:需要补充能够重新激活某个位置Node的信号能力，以及核心函数内的逻辑
-    // pub fn Send_ResetNodeTrigger(&self, NodeUid: Vec<usize>) {
-    //     let GlobalSignal: ChannelSignal = ChannelSignal {
-    //         ResetSignal: ResetNodeTrigger::Reset(NodeUid),
 
-    //         WhileNodeSignal: WhileStatus::NodeFinish,
-    //         WhileMachineSignal: MachineStatus::MachineUnFinish,
-    //     };
-
-    //     self.InnerSender.send(GlobalSignal);
-    // }
+    ///向WhileMachine域发送信号  
+    /// - Node：Done，以退出节点循环  
+    /// - Machine：NotDone  
+    /// - ResetNodeTrigger：Reset(NodeName:String)  
     pub fn Send_ResetNode(&self, NodeName: String) {
         let GlobalSignal: ChannelSignal = ChannelSignal {
             ResetSignal: ResetNodeTrigger::Reset(NodeName),
