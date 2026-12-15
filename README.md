@@ -34,7 +34,8 @@ WhileMachine实际展开了两层While+If的模式
 - 没有解决用户逻辑如何重新开启关闭的Node，这个问题导致WhileMachine只是一个单程机器
   所以我们引入了Reset的信号传递，让所有的Node存储FunctionName的String来避免直接传输Vec下标的强约束行为
 - 没有解决用户逻辑没有发送MachineDone的信息，且所有用户逻辑都被关闭
-  这时我们尝试在Machine的结束边界之前设置了BoolPool的检测，确认所有的Node被False也能够让Machine一起False，正常退出机器
+  这时我们尝试在Machine的结束边界之前设置了BoolPool的检测，确认所有的Node被False也能够让Machine一起False，正常退出机器  
+  BoolPool的成立前提是所有Node为False被视为异常状态，这与Reset的成立前提冲突——后者拥有重新设置Node为True的能力
 
 实际这个程序还可能存在其他疏忽，但我一概不知
 
@@ -80,8 +81,14 @@ WhileMachine实际展开了两层While+If的模式
 此处是硬禁用，保证逻辑出错
 - 不能将WhileMachine在多线程使用情境中，从X线程传递至Y线程
 - 闭包内多次（存在第二次或以上）调用信号发送方法，哪怕方法不同  
-  Run函数只检测最后一次信号，我预测如果多次发送信号，可能是“最后发送者胜”的仲裁机制  
-  或者就是个错误  
+  我们所使用的Channel是std::sync::mpsc内的，Channel给出的Recv方法存在如下分歧
+  - recv()，这一方法会导致方法调用的第一次时在Run域内卡死，因为Sender数量不小于1但这些Sender无法被销毁
+  一旦使用该函数进行recv()，它没有任何办法结束——RecvError没有线程提供
+  - recv_timeout()，这可以是一个解决方法且提供Config，这相当于设置一个活跃时间并将活跃时间以外的传递视为无效
+  但我们无法提供一个充分的活跃时间来保证所有信号的接收
+  最后，我们只能选择try_recv()
+  Run函数只检测最后一次信号，我预测如果多次发送信号，可能是“最先发送者胜”的仲裁机制，检测信号只在Run函数只有一次  
+  或者就是个错误，因为你可能因为多次Send()导致了历史信号残留  
 - 给多个Node命名同样的名字，这可能不是错误，但逻辑会把这个同名的所有Node都进行Reset
 
 ## 这不应该实现什么
