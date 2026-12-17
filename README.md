@@ -1,9 +1,12 @@
 # README
 
 ## 这是什么
->在线网址可参考如下：
->[EnglishWiki](https://en.wikipedia.org/wiki/Structured_programming),  
+>在线网址可参考如下：  
+>[EnglishWiki](https://en.wikipedia.org/wiki/Structured_programming)  
 >
+>有关书籍则可以参考（仅推荐，不代表本人已经深入理论）：  
+>[计算机程序的构造和解释（第二版）-1~3章](https://book.douban.com/subject/1148282/)  
+>[计算理论导引（第三版）-1.1](https://book.douban.com/subject/1852515/)
 
 这是我针对于“面向结构的经典编程范式”，即While+IF控制流的共同组合的程序抽象  
 它并不是以面向功能/工具/框架为目标的，而是直接对接我对“面向结构”的思考  
@@ -79,7 +82,8 @@ WhileMachine实际展开了两层While+If的模式
 参考如下列表  
 
 此处是硬禁用，保证逻辑出错
-- 不能将WhileMachine在多线程使用情境中，从X线程传递至Y线程
+- 不能将WhileMachine在多线程使用情境中，从X线程传递至Y线程  
+  理由：WhileMachine自动实现（内部使用Rc容器，不是Arc），!Send和!Sync
 - 闭包内多次（存在第二次或以上）调用信号发送方法，哪怕方法不同  
   我们所使用的Channel是std::sync::mpsc内的，Channel给出的Recv方法存在如下分歧
   - recv()，这一方法会导致方法调用的第一次时在Run域内卡死，因为Sender数量不小于1但这些Sender无法被销毁
@@ -89,6 +93,8 @@ WhileMachine实际展开了两层While+If的模式
   最后，我们只能选择try_recv()
   Run函数只检测最后一次信号，我预测如果多次发送信号，可能是“最先发送者胜”的仲裁机制，检测信号只在Run函数只有一次  
   或者就是个错误，因为你可能因为多次Send()导致了历史信号残留  
+
+此处是软禁用，我们不能保证这些逻辑是否应该归属于错误，但你可能需要关心一下它们的“意外”
 - 给多个Node命名同样的名字，这可能不是错误，但逻辑会把这个同名的所有Node都进行Reset
 
 ## 这不应该实现什么
