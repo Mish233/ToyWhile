@@ -95,6 +95,7 @@ fn Test_RunWhileMachine_Complex() {
         if *Var_Y_Handle.borrow_mut() < 10 {
             println!("Y's Report: VarY != 10(Now:{}), NodeY Not Done Here", *Var_Y_Handle.borrow_mut());
             *Var_Y_Handle.borrow_mut() += 1;
+            SenderHandle_Y.Send_NotDone();
         } else {
             println!("Y's Report: VarY = 10(Now:{}), Well Done", *Var_Y_Handle.borrow_mut());
             SenderHandle_Y.Send_NodeDone();

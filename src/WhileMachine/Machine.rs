@@ -43,13 +43,18 @@ struct WhileFunction
 /// - Receiver，Machine域中“只读”。我们使用的是mpsc库的channel，所以有且只有一个  
 struct WhileMachineChannel {
     Sender: Rc<RefCell<WhileMachineSender<ChannelSignal>>>,
-    Receiver: Rc<RefCell<Receiver<ChannelSignal>>>,
+    Receiver: Rc<RefCell<WhileMachineReceiver<ChannelSignal>>>,
 }
 
 ///对WhileMachineChannel内的Sender的封装  
 #[derive(Clone)]
 pub struct WhileMachineSender<ChannelSignal> {
     InnerSender: Sender<ChannelSignal>,
+}
+
+struct WhileMachineReceiver<ChannelSignal> {
+    ReceiverBuffer: Vec<ChannelSignal>,
+    InnerReceiver: Receiver<ChannelSignal>,
 }
 
 ///对WhileMachine中的两个信号的总封装  
@@ -99,9 +104,15 @@ impl WhileMachine {
     pub fn InitWhileMachine() -> WhileMachine
     {
         let (Sender, Receiver) = mpsc::channel::<ChannelSignal>();
+        let ReceiverBuffer: Vec<ChannelSignal> = vec![];
 
         let WhileMachineSender: WhileMachineSender<ChannelSignal> = WhileMachineSender::<ChannelSignal> {
             InnerSender: Sender,
+        };
+
+        let WhileMachineReceiver: WhileMachineReceiver<ChannelSignal> = WhileMachineReceiver {
+            ReceiverBuffer: ReceiverBuffer,
+            InnerReceiver: Receiver,
         };
 
         WhileMachine {
@@ -109,7 +120,7 @@ impl WhileMachine {
             WhileTable: WhileTable::InitUnit(),
             WhileMachineChannel: WhileMachineChannel {
                 Sender: Rc::new(RefCell::new(WhileMachineSender)),
-                Receiver: Rc::new(RefCell::new(Receiver)),
+                Receiver: Rc::new(RefCell::new(WhileMachineReceiver)),
             },
         }
 
@@ -128,7 +139,13 @@ impl WhileMachine {
     ///   - Reset，用户使用了Reset声明一部分节点需要重启
     pub fn RunWhileMachine(&mut self) 
     {
-        let mut GlobalSignal = Err(std::sync::mpsc::TryRecvError::Empty);
+        // let mut GlobalSignal = Err(std::sync::mpsc::TryRecvError::Empty);
+        let mut GlobalSignal: ChannelSignal = ChannelSignal {
+            ResetSignal: ResetNodeTrigger::None,
+
+            WhileNodeSignal: WhileStatus::NodeFinish,
+            WhileMachineSignal: MachineStatus::MachineFinish,
+        };
 
         while self.MachineTrigger == true 
         {
@@ -149,42 +166,51 @@ impl WhileMachine {
                     //recv()实际假设Sender会多次发送信息，除非用户主动关闭Channel
                     //在本实现内，这没有任何意义，我们只检查一次信号（这暂时是一个限制）
                     //如果发送失败，它应该被视为失败，不是等待
+                    
+                    // GlobalSignal = self
+                    //     .WhileMachineChannel
+                    //     .Receiver
+                    //     .borrow()
+                    //     .try_recv();
+
                     GlobalSignal = self
                         .WhileMachineChannel
                         .Receiver
-                        .borrow()
-                        .try_recv();
+                        .borrow_mut()
+                        .Receive_Last();
 
-                    let NodeStatus = GlobalSignal.clone().map(|GlobalSignal| GlobalSignal.WhileNodeSignal);
-                    
+                    // let NodeStatus = GlobalSignal.clone().map(|GlobalSignal| GlobalSignal.WhileNodeSignal);
+                    let NodeStatus = GlobalSignal.WhileNodeSignal.clone();
                     match NodeStatus {
-                        Ok(WhileStatus::NodeUnFinish) | Err(_) => {
+                        WhileStatus::NodeUnFinish => {
                             //节点未结束运行
                             CurrentNode.TurnOn();
                         }
-                        Ok(WhileStatus::NodeFinish) => {
+                        WhileStatus::NodeFinish => {
                             //节点结束运行
                             CurrentNode.TurnOff();
                         }
                     };
 
-                    let ResetNode = GlobalSignal.clone().map(|GlobalSignal| GlobalSignal.ResetSignal);
+                    // let ResetNode = GlobalSignal.clone().map(|GlobalSignal| GlobalSignal.ResetSignal);
 
+                    let ResetNode = GlobalSignal.ResetSignal.clone();
                     match ResetNode {
-                        Ok(ResetNodeTrigger::None) | Err(_) => {
+                        ResetNodeTrigger::None => {
                             //Do Nothing
                         }
-                        Ok(ResetNodeTrigger::Reset(ResetNodeFunctionName)) => {
+                        ResetNodeTrigger::Reset(ResetNodeFunctionName) => {
                             ResetNodeNamePool.push(ResetNodeFunctionName);
                         }
                     }
 
                 };//WhileNode_X生命结束
 
-                let WhileMachineStatus = GlobalSignal.clone().map(|GlobalSignal| GlobalSignal.WhileMachineSignal);
+                // let WhileMachineStatus = GlobalSignal.clone().map(|GlobalSignal| GlobalSignal.WhileMachineSignal);
 
+                let WhileMachineStatus = GlobalSignal.WhileMachineSignal.clone();
                 match WhileMachineStatus {
-                    Ok(MachineStatus::MachineUnFinish) | Err(_) => {
+                    MachineStatus::MachineUnFinish => {
                         //println!("Should be there!");
                         self.MachineTrigger = true;
 
@@ -206,7 +232,7 @@ impl WhileMachine {
 
                         BoolPool.push(CurrentNode.Trigger);
                     }
-                    Ok(MachineStatus::MachineFinish) => {
+                    MachineStatus::MachineFinish => {
                         self.MachineTrigger = false;
 
                         //如果某个Node中需要中途关闭WhileMachine
@@ -221,6 +247,9 @@ impl WhileMachine {
                 for NodeName in ResetNodeNamePool {
                     let NodePool = self.WhileTable.QueryWhileNode_FromName(NodeName);
 
+                    //Panic：
+                    //没有办法寻找到任一个潜在重启的Node，且我们不知道用户期待的处理方式
+                    //用户应该知道自己的错误
                     for NodeIndex in NodePool.expect("Panic: Not exist node call as NodeName") {
                         self.WhileTable.InnerVecTable[NodeIndex].TurnOn();
                     }
@@ -229,7 +258,7 @@ impl WhileMachine {
             } else {
                 for CurrentNodeBool in &BoolPool {
                     if *CurrentNodeBool == true {
-                        //
+                        //只要存在一个Node为True，Machine就可以开启
                         self.MachineTrigger = true;
                         break
                     } else {
@@ -461,6 +490,44 @@ impl WhileMachineSender<ChannelSignal> {
         };
 
         self.InnerSender.send(GlobalSignal);
+    }
+}
+
+impl WhileMachineReceiver<ChannelSignal> {
+    fn Buffer_ReceiveAllSignal(&mut self) {
+        let mut ReceiverTrigger: bool = true;
+
+        while ReceiverTrigger == true {
+            let GlobalSignal = self.InnerReceiver.try_recv();
+
+            match GlobalSignal {
+                Err(_) => {
+                    ReceiverTrigger = false;
+                }
+                Ok(ChannelSignal) => {
+                    self.ReceiverBuffer.push(ChannelSignal);
+                }
+            }
+        }
+
+    }
+
+    fn Receive_Last(&mut self) -> ChannelSignal{
+        self.Buffer_ReceiveAllSignal();
+
+        let LastSignal = self.ReceiverBuffer.pop();
+
+        //清空Buffer的信号队列，因为我们只检测CurrentNode所发送的信号
+        self.ReceiverBuffer.clear();
+
+        //Panic：
+        //用户没有发送任何活跃信号，且我们不知道用户期待的处理方式
+        //不应该默认为NotDone，然后静默错误
+        LastSignal.expect("Panic: No Signal Receive")
+    }
+
+    fn Buffer_Clean(&mut self) {
+        self.ReceiverBuffer.clear()
     }
 }
 
